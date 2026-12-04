@@ -1,0 +1,65 @@
+{
+    "version":  "0.2.0",
+    "configurations":  [
+                           {
+                               "name":  "Task 3 - Interactive",
+                               "type":  "coreclr",
+                               "request":  "launch",
+                               "preLaunchTask":  "Build TransactionProcessor",
+                               "program":  "${workspaceFolder}/Level-1/Task-3-Exception-Handling/TransactionProcessor/bin/Debug/net9.0/TransactionProcessor.dll",
+                               "args":  [
+                                            "--interactive",
+                                            "--debug"
+                                        ],
+                               "cwd":  "${workspaceFolder}/Level-1/Task-3-Exception-Handling/TransactionProcessor",
+                               "console":  "integratedTerminal",
+                               "stopAtEntry":  false,
+                               "justMyCode":  true
+                           },
+                           {
+                               "name":  "Task 3 - Demonstration",
+                               "type":  "coreclr",
+                               "request":  "launch",
+                               "preLaunchTask":  "Build TransactionProcessor",
+                               "program":  "${workspaceFolder}/Level-1/Task-3-Exception-Handling/TransactionProcessor/bin/Debug/net9.0/TransactionProcessor.dll",
+                               "args":  [
+                                            "--demo-transactions",
+                                            "--debug"
+                                        ],
+                               "cwd":  "${workspaceFolder}/Level-1/Task-3-Exception-Handling/TransactionProcessor",
+                               "console":  "integratedTerminal",
+                               "stopAtEntry":  false,
+                               "justMyCode":  true
+                           },
+                           {
+                               "name":  "Task 3 - Verification",
+                               "type":  "coreclr",
+                               "request":  "launch",
+                               "preLaunchTask":  "Build TransactionProcessor",
+                               "program":  "${workspaceFolder}/Level-1/Task-3-Exception-Handling/TransactionProcessor/bin/Debug/net9.0/TransactionProcessor.dll",
+                               "args":  [
+                                            "--verify-all",
+                                            "--debug"
+                                        ],
+                               "cwd":  "${workspaceFolder}/Level-1/Task-3-Exception-Handling/TransactionProcessor",
+                               "console":  "integratedTerminal",
+                               "stopAtEntry":  false,
+                               "justMyCode":  true
+                           },
+                           {
+                               "name":  "Task 3 - Empty Session",
+                               "type":  "coreclr",
+                               "request":  "launch",
+                               "preLaunchTask":  "Build TransactionProcessor",
+                               "program":  "${workspaceFolder}/Level-1/Task-3-Exception-Handling/TransactionProcessor/bin/Debug/net9.0/TransactionProcessor.dll",
+                               "args":  [
+                                            "--empty",
+                                            "--debug"
+                                        ],
+                               "cwd":  "${workspaceFolder}/Level-1/Task-3-Exception-Handling/TransactionProcessor",
+                               "console":  "integratedTerminal",
+                               "stopAtEntry":  false,
+                               "justMyCode":  true
+                           }
+                       ]
+}

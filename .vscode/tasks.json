@@ -1,0 +1,26 @@
+{
+    "version":  "2.0.0",
+    "tasks":  [
+                  {
+                      "label":  "Build TransactionProcessor",
+                      "type":  "process",
+                      "command":  "dotnet",
+                      "args":  [
+                                   "build",
+                                   "${workspaceFolder}/Level-1/Task-3-Exception-Handling/TransactionProcessor/TransactionProcessor.csproj",
+                                   "--configuration",
+                                   "Debug",
+                                   "/property:GenerateFullPaths=true"
+                               ],
+                      "problemMatcher":  "$msCompile",
+                      "group":  {
+                                    "kind":  "build",
+                                    "isDefault":  false
+                                },
+                      "presentation":  {
+                                           "panel":  "shared",
+                                           "reveal":  "silent"
+                                       }
+                  }
+              ]
+}
