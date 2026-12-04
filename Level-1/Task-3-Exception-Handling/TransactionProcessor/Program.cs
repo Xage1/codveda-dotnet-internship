@@ -1,4 +1,5 @@
-﻿
+﻿using TransactionProcessor.Presentation;
+
 using Serilog;
 using TransactionProcessor.Exceptions;
 using TransactionProcessor.Logging;
@@ -107,6 +108,20 @@ try
     // ==========================================
     // INTEGRATED TRANSACTION DEMONSTRATION
     // ==========================================
+
+    // ==========================================
+    // INTERACTIVE CONSOLE APPLICATION
+    // ==========================================
+
+    if (HasArgument("--interactive") ||
+        HasArgument("--empty"))
+    {
+        TransactionApplication.Run(
+            Log.Logger,
+            seedAccounts: !HasArgument("--empty"));
+
+        return;
+    }
 
     if (HasArgument("--demo-transactions"))
     {
