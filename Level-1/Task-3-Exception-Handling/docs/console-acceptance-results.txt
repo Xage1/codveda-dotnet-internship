@@ -1,0 +1,52 @@
+﻿
+========================================
+ TRANSACTION CONSOLE ACCEPTANCE TESTS
+========================================
+
+Building project...
+  Determining projects to restore...
+  All projects are up-to-date for restore.
+  TransactionProcessor -> F:\devops\codveda-dotnet-internship\Level-1\Task-3-Exception-Handling\TransactionProcessor\bin\Debug\net9.0\TransactionProcessor.dll
+
+Build succeeded.
+    0 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:03.82
+[PASS] 01 - Seeded account initialization
+[PASS] 02 - Empty application initialization
+[PASS] 03 - Create account
+[PASS] 04 - Reject duplicate account
+[PASS] 05 - Case-insensitive account search
+[PASS] 06 - Missing account rejection
+[PASS] 07 - Deactivate account
+[PASS] 08 - Reactivate account
+[PASS] 09 - Successful deposit
+[PASS] 10 - Successful withdrawal
+[PASS] 11 - Successful transfer
+[PASS] 12 - Insufficient funds
+[PASS] 13 - Reject same-account transfer
+[PASS] 14 - Duplicate transaction protection
+[PASS] 15 - Invalid amount validation
+[PASS] 16 - Cancel transaction
+[PASS] 17 - Transient failure recovery
+[PASS] 18 - Retry exhaustion
+[PASS] 19 - Rollback after source debit
+[PASS] 20 - Reset failure configuration
+[PASS] 21 - Transaction history
+[PASS] 22 - Transaction reference search
+[PASS] 23 - Filter transactions by status
+[PASS] 24 - Financial summary accuracy
+[PASS] 25 - Invalid menu selection
+[PASS] 26 - Graceful end of input
+[PASS] 27 - Automatic transaction reference
+[PASS] 28 - Inactive account transaction rejection
+
+========================================
+ ACCEPTANCE TEST SUMMARY
+========================================
+Total tests: 28
+Passed: 28
+Failed: 0
+
+ALL CONSOLE ACCEPTANCE TESTS PASSED
