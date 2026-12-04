@@ -19,39 +19,23 @@ try
         debugMode);
 
     // ==========================================
-    // INFRASTRUCTURE VERIFICATION
+    // ALL VERIFICATION SUITES
     // ==========================================
 
-    if (args.Contains(
-        "--verify-infrastructure",
-        StringComparer.OrdinalIgnoreCase))
-    {
-        Environment.ExitCode =
-            InfrastructureVerification.Run();
-
-        Log.Information(
-            "Infrastructure verification finished with exit code {ExitCode}",
-            Environment.ExitCode);
-
-        return;
-    }
-
-    // ==========================================
-    // COMBINED VERIFICATION
-    // ==========================================
-
-    if (args.Contains(
-        "--verify-all",
-        StringComparer.OrdinalIgnoreCase))
+    if (HasArgument("--verify-all"))
     {
         int domainResult = DomainVerification.Run();
 
         int infrastructureResult =
             InfrastructureVerification.Run();
 
+        int transactionResult =
+            TransactionVerification.Run();
+
         Environment.ExitCode =
             domainResult == 0 &&
-            infrastructureResult == 0
+            infrastructureResult == 0 &&
+            transactionResult == 0
                 ? 0
                 : 1;
 
@@ -59,9 +43,45 @@ try
             "Combined verification finished. " +
             "DomainResult: {DomainResult}, " +
             "InfrastructureResult: {InfrastructureResult}, " +
+            "TransactionResult: {TransactionResult}, " +
             "ExitCode: {ExitCode}",
             domainResult,
             infrastructureResult,
+            transactionResult,
+            Environment.ExitCode);
+
+        return;
+    }
+
+    // ==========================================
+    // TRANSACTION ENGINE VERIFICATION
+    // ==========================================
+
+    if (HasArgument("--verify-transactions"))
+    {
+        Environment.ExitCode =
+            TransactionVerification.Run();
+
+        Log.Information(
+            "Transaction verification finished. " +
+            "ExitCode: {ExitCode}",
+            Environment.ExitCode);
+
+        return;
+    }
+
+    // ==========================================
+    // INFRASTRUCTURE VERIFICATION
+    // ==========================================
+
+    if (HasArgument("--verify-infrastructure"))
+    {
+        Environment.ExitCode =
+            InfrastructureVerification.Run();
+
+        Log.Information(
+            "Infrastructure verification finished. " +
+            "ExitCode: {ExitCode}",
             Environment.ExitCode);
 
         return;
@@ -71,21 +91,32 @@ try
     // DOMAIN VERIFICATION
     // ==========================================
 
-    if (args.Contains(
-        "--verify",
-        StringComparer.OrdinalIgnoreCase))
+    if (HasArgument("--verify"))
     {
-        Environment.ExitCode = DomainVerification.Run();
+        Environment.ExitCode =
+            DomainVerification.Run();
 
         Log.Information(
-            "Domain verification finished with exit code {ExitCode}",
+            "Domain verification finished. " +
+            "ExitCode: {ExitCode}",
             Environment.ExitCode);
 
         return;
     }
 
     // ==========================================
-    // ACCOUNT DEMONSTRATION
+    // INTEGRATED TRANSACTION DEMONSTRATION
+    // ==========================================
+
+    if (HasArgument("--demo-transactions"))
+    {
+        TransactionDemonstration.Run(Log.Logger);
+
+        return;
+    }
+
+    // ==========================================
+    // ORIGINAL ACCOUNT DEMONSTRATION
     // ==========================================
 
     Console.WriteLine();
@@ -160,7 +191,15 @@ catch (Exception exception)
 }
 finally
 {
-    Log.Information("Transaction Processor shutting down.");
+    Log.Information(
+        "Transaction Processor shutting down.");
 
     Log.CloseAndFlush();
+}
+
+bool HasArgument(string argument)
+{
+    return args.Contains(
+        argument,
+        StringComparer.OrdinalIgnoreCase);
 }
