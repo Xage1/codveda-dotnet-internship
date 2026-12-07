@@ -1,30 +1,49 @@
 name: Codveda .NET CI
+
 on:
   push:
     branches: [main, 'automation/**']
   pull_request:
     branches: [main]
   workflow_dispatch:
+
 permissions:
   contents: read
+
 jobs:
   transaction-processor:
     runs-on: windows-latest
     timeout-minutes: 10
+
     defaults:
       run:
         shell: pwsh
         working-directory: Level-1/Task-3-Exception-Handling
+
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: '9.0.x'
+          dotnet-version: |
+            9.0.320
+            10.0.404
+
+      - name: Environment diagnostics
+        run: |
+          dotnet --info
+          $PSVersionTable
+          [Console]::InputEncoding
+          [Console]::OutputEncoding
+
       - name: Restore
         run: dotnet restore ./TransactionProcessor/TransactionProcessor.csproj
+
       - name: Release build
         run: dotnet build ./TransactionProcessor/TransactionProcessor.csproj -c Release --no-restore
+
       - name: Release regression verification
         run: dotnet run --project ./TransactionProcessor/TransactionProcessor.csproj -c Release --no-build -- --verify-all
+
       - name: Debug console acceptance
-        run: powershell.exe -NoProfile -ExecutionPolicy Bypass -File ./docs/console-acceptance-tests.ps1
+        run: pwsh -NoProfile -File ./docs/console-acceptance-tests.ps1
