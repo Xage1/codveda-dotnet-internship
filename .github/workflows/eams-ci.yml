@@ -1,5 +1,8 @@
 name: EAMS CI
 on:
+  push:
+    branches: ['automation/eams-schema']
+    paths: ['Level-2/Task-2-ASPNET-Core/**', '.github/workflows/eams-ci.yml']
   pull_request:
     paths: ['Level-2/Task-2-ASPNET-Core/**', '.github/workflows/eams-ci.yml']
   workflow_dispatch:
