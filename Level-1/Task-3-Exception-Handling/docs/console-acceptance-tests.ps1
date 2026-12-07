@@ -39,10 +39,14 @@ function Invoke-ConsoleTest {
         try {
             $stdout = $process.StandardOutput.ReadToEndAsync()
             $stderr = $process.StandardError.ReadToEndAsync()
-            foreach ($line in $Inputs) {
-                $process.StandardInput.WriteLine($line)
-            }
-            $process.StandardInput.Close()
+            # Write BOM-free ASCII-compatible UTF-8 bytes. Windows PowerShell
+            # can otherwise emit an encoding preamble before the first menu choice.
+            $payload = ($Inputs -join "`r`n") + "`r`n"
+            $bytes = [System.Text.UTF8Encoding]::new($false).GetBytes($payload)
+            $stdin = $process.StandardInput.BaseStream
+            $stdin.Write($bytes, 0, $bytes.Length)
+            $stdin.Flush()
+            $stdin.Close()
             if (-not $process.WaitForExit(30000)) {
                 $process.Kill()
                 throw "Console test timed out."
