@@ -34,6 +34,10 @@ jobs:
       - run: dotnet tool run dotnet-ef migrations add InitialSchema
       - run: dotnet tool run dotnet-ef database update
       - run: dotnet tool run dotnet-ef migrations has-pending-model-changes
+      - name: Verify PostgreSQL constraints
+        env:
+          PGPASSWORD: ephemeral_ci_only
+        run: psql -h 127.0.0.1 -p 5435 -U asset_admin -d asset_management -v ON_ERROR_STOP=1 -f Verification/schema-checks.sql
       - uses: actions/upload-artifact@v4
         with:
           name: eams-generated-migrations
