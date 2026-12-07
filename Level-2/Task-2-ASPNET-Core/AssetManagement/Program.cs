@@ -1,0 +1,20 @@
+using AssetManagement.Data;
+using Microsoft.EntityFrameworkCore;
+using Serilog;
+var builder=WebApplication.CreateBuilder(args);
+builder.Host.UseSerilog((context,services,configuration)=>configuration.MinimumLevel.Information().Enrich.FromLogContext().Enrich.WithProperty("Application","AssetManagement").WriteTo.Console().WriteTo.File(Path.Combine(builder.Environment.ContentRootPath,"logs","asset-management-.log"),rollingInterval:RollingInterval.Day,retainedFileCountLimit:14,fileSizeLimitBytes:10*1024*1024,rollOnFileSizeLimit:true));
+var connectionString=builder.Configuration.GetConnectionString("DefaultConnection")??throw new InvalidOperationException("DefaultConnection has not been configured.");
+builder.Services.AddDbContext<ApplicationDbContext>(o=>o.UseNpgsql(connectionString));
+builder.Services.AddControllersWithViews();
+builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddSwaggerGen();
+builder.Services.AddHealthChecks();
+var app=builder.Build();
+app.UseSerilogRequestLogging();
+if(app.Environment.IsDevelopment()){app.UseSwagger();app.UseSwaggerUI();}
+app.UseRouting();
+app.UseAuthorization();
+app.MapControllers();
+app.MapHealthChecks("/health");
+app.MapControllerRoute("default","{controller=Home}/{action=Index}/{id?}");
+app.Run();

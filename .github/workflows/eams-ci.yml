@@ -1,0 +1,47 @@
+name: EAMS CI
+on:
+  push:
+    branches: ['automation/eams-schema']
+    paths: ['Level-2/Task-2-ASPNET-Core/**', '.github/workflows/eams-ci.yml']
+  pull_request:
+    paths: ['Level-2/Task-2-ASPNET-Core/**', '.github/workflows/eams-ci.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  schema:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: asset_admin
+          POSTGRES_PASSWORD: ephemeral_ci_only
+          POSTGRES_DB: asset_management
+        ports: ['5435:5432']
+        options: --health-cmd "pg_isready -U asset_admin -d asset_management" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__DefaultConnection: Host=127.0.0.1;Port=5435;Database=asset_management;Username=asset_admin;Password=ephemeral_ci_only
+    defaults:
+      run:
+        working-directory: Level-2/Task-2-ASPNET-Core/AssetManagement
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.404
+      - run: dotnet tool restore
+      - run: dotnet build -c Release
+      - run: dotnet tool run dotnet-ef migrations add InitialSchema
+      - run: dotnet tool run dotnet-ef database update
+      - run: dotnet tool run dotnet-ef migrations has-pending-model-changes
+      - name: Verify PostgreSQL constraints
+        env:
+          PGPASSWORD: ephemeral_ci_only
+        run: psql -h 127.0.0.1 -p 5435 -U asset_admin -d asset_management -v ON_ERROR_STOP=1 -f Verification/schema-checks.sql
+      - uses: actions/upload-artifact@v4
+        with:
+          name: eams-generated-migrations
+          path: Level-2/Task-2-ASPNET-Core/AssetManagement/Migrations
