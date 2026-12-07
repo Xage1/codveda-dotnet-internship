@@ -1,0 +1,98 @@
+[12:49:19 INF] Transaction Processor starting. DebugMode: False
+
+========== DOMAIN VERIFICATION ==========
+
+[PASS] Create account
+[PASS] Reject negative opening balance
+[PASS] Credit account
+[PASS] Debit account
+[PASS] Reject insufficient funds
+[PASS] Reject negative deposit
+[PASS] Reject zero withdrawal
+[PASS] Reject excessive decimal precision
+[PASS] Reject inactive account operation
+[PASS] Reactivate account
+[PASS] Create deposit transaction
+[PASS] Create withdrawal transaction
+[PASS] Create transfer transaction
+[PASS] Reject transfer to same account
+[PASS] Reject missing destination account
+[PASS] Complete transaction lifecycle
+[PASS] Reject invalid state transition
+[PASS] Mark transaction failed
+[PASS] Mark transaction rolled back
+[PASS] Prevent completed transaction reprocessing
+[PASS] Track multiple processing attempts
+[PASS] Normalize transaction reference
+[PASS] Verify successful transaction result
+[PASS] Verify failed transaction result
+
+========== TEST SUMMARY ==========
+Total tests: 24
+Passed: 24
+Failed: 0
+
+========== INFRASTRUCTURE VERIFICATION ==========
+[PASS] Register account in repository
+[PASS] Retrieve account by ID
+[PASS] Case-insensitive account number lookup
+[PASS] Reject duplicate account ID
+[PASS] Reject duplicate account number
+[PASS] Handle missing account
+[PASS] Register transaction
+[PASS] Find normalized transaction reference
+[PASS] Reject duplicate transaction reference
+[PASS] Filter transactions by account
+[PASS] Filter transactions by status
+[PASS] Create account through service
+[PASS] Activate and deactivate through service
+[PASS] Simulate deterministic transient failures
+[PASS] Simulate one-time failure after debit
+[PASS] Retry succeeds on first attempt
+[PASS] Recover after two transient failures
+[PASS] Enforce maximum retry attempts
+[PASS] Do not retry invalid amounts
+[PASS] Do not retry insufficient funds
+[PASS] Do not retry unexpected exceptions
+[PASS] Reset failure simulator
+
+========== TEST SUMMARY ==========
+Total tests: 22
+Passed: 22
+Failed: 0
+
+========== TRANSACTION ENGINE VERIFICATION ==========
+[PASS] Process successful deposit
+[PASS] Process successful withdrawal
+[PASS] Process successful transfer
+[PASS] Preserve combined transfer balance
+[PASS] Reject insufficient withdrawal funds
+[PASS] Reject insufficient transfer funds
+[PASS] Reject missing source account
+[PASS] Reject missing destination account
+[PASS] Reject inactive source account
+[PASS] Reject inactive destination account
+[PASS] Prevent duplicate transaction execution
+[PASS] Preserve original transaction on duplicate
+[PASS] Recover from one transient failure
+[PASS] Recover from two transient failures
+[PASS] Reject exhausted retry attempts
+[PASS] Rollback failure after source debit
+[PASS] Preserve total balance after rollback
+[PASS] Do not retry post-debit failure
+[PASS] Recover after previous rolled-back transaction
+[PASS] Reject destination balance overflow
+[PASS] Store completed transaction audit record
+[PASS] Store failed transaction audit record
+[PASS] Store rolled-back transaction audit record
+[PASS] Filter transaction history by status
+[PASS] Retrieve transaction history by account
+[PASS] Reject previously completed unregistered transaction
+[PASS] Reset failure configuration after request
+
+========== TEST SUMMARY ==========
+Total tests: 27
+Passed: 27
+Failed: 0
+[12:49:20 INF] Combined verification finished. DomainResult: 0, InfrastructureResult: 0, TransactionResult: 0, ExitCode: 0
+[12:49:20 INF] Transaction Processor shutting down.

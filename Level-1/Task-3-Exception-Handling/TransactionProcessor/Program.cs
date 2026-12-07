@@ -1,10 +1,16 @@
-﻿using TransactionProcessor.Presentation;
+using TransactionProcessor.Presentation;
 
 using Serilog;
 using TransactionProcessor.Exceptions;
 using TransactionProcessor.Logging;
 using TransactionProcessor.Models;
 using TransactionProcessor.Verification;
+
+// Use deterministic UTF-8 decoding for redirected console input.
+if (Console.IsInputRedirected)
+{
+    Console.InputEncoding = new System.Text.UTF8Encoding(false);
+}
 
 bool debugMode = args.Contains(
     "--debug",

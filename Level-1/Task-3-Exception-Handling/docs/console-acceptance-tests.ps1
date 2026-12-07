@@ -24,11 +24,39 @@ function Invoke-ConsoleTest {
     )
 
     try {
-        $output = $Inputs |
-            dotnet run --project $project --no-build -- $Mode 2>&1
-
-        $exitCode = $LASTEXITCODE
-        $text = $output -join "`n"
+        # Write complete input lines directly to the child process.
+        # Avoid native PowerShell pipeline buffering and preserve blank lines.
+        $text = ""
+        $dll = Join-Path (Split-Path $project) "bin\Debug\net9.0\TransactionProcessor.dll"
+        $start = New-Object System.Diagnostics.ProcessStartInfo
+        $start.FileName = (Get-Command dotnet -CommandType Application).Source
+        $start.Arguments = '"' + $dll + '" ' + $Mode
+        $start.UseShellExecute = $false
+        $start.RedirectStandardInput = $true
+        $start.RedirectStandardOutput = $true
+        $start.RedirectStandardError = $true
+        $process = [System.Diagnostics.Process]::Start($start)
+        try {
+            $stdout = $process.StandardOutput.ReadToEndAsync()
+            $stderr = $process.StandardError.ReadToEndAsync()
+            # Write BOM-free ASCII-compatible UTF-8 bytes. Windows PowerShell
+            # can otherwise emit an encoding preamble before the first menu choice.
+            $payload = ($Inputs -join "`r`n") + "`r`n"
+            $bytes = [System.Text.UTF8Encoding]::new($false).GetBytes($payload)
+            $stdin = $process.StandardInput.BaseStream
+            $stdin.Write($bytes, 0, $bytes.Length)
+            $stdin.Flush()
+            $stdin.Close()
+            if (-not $process.WaitForExit(30000)) {
+                $process.Kill()
+                throw "Console test timed out."
+            }
+            $exitCode = $process.ExitCode
+            $text = $stdout.GetAwaiter().GetResult() + "`n" + $stderr.GetAwaiter().GetResult()
+        }
+        finally {
+            $process.Dispose()
+        }
 
         if ($exitCode -ne 0) {
             throw "Unexpected exit code: $exitCode"
