@@ -72,6 +72,7 @@ builder.Services.AddDbContext<ApplicationDbContext>(
     options => options.UseNpgsql(connectionString));
 
 builder.Services.AddRepositories();
+builder.Services.AddBusinessServices();
 
 builder.Services.AddControllersWithViews();
 
