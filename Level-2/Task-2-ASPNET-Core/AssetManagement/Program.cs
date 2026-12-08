@@ -1,13 +1,45 @@
-﻿using AssetManagement.Data;
+
+using AssetManagement.Data;
 using AssetManagement.Extensions;
+using AssetManagement.Verification;
 using Microsoft.EntityFrameworkCore;
 using Serilog;
 
-var builder = WebApplication.CreateBuilder(
-    args.Where(x => !string.Equals(
+var seedRequested = args.Any(x =>
+    string.Equals(
         x,
         "--seed",
-        StringComparison.OrdinalIgnoreCase)).ToArray());
+        StringComparison.OrdinalIgnoreCase));
+
+var verifyRepositoriesRequested = args.Any(x =>
+    string.Equals(
+        x,
+        "--verify-repositories",
+        StringComparison.OrdinalIgnoreCase));
+
+if (seedRequested && verifyRepositoriesRequested)
+{
+    Console.Error.WriteLine(
+        "Run seeding and repository verification separately.");
+
+    Environment.ExitCode = 1;
+
+    return;
+}
+
+var applicationArgs = args.Where(x =>
+    !string.Equals(
+        x,
+        "--seed",
+        StringComparison.OrdinalIgnoreCase)
+    &&
+    !string.Equals(
+        x,
+        "--verify-repositories",
+        StringComparison.OrdinalIgnoreCase))
+    .ToArray();
+
+var builder = WebApplication.CreateBuilder(applicationArgs);
 
 builder.Host.UseSerilog(
     (context, services, configuration) =>
@@ -39,6 +71,8 @@ var connectionString =
 builder.Services.AddDbContext<ApplicationDbContext>(
     options => options.UseNpgsql(connectionString));
 
+builder.Services.AddRepositories();
+
 builder.Services.AddControllersWithViews();
 
 builder.Services.AddEndpointsApiExplorer();
@@ -50,6 +84,22 @@ builder.Services.AddHealthChecks();
 builder.Services.AddEnterpriseSeeding();
 
 var app = builder.Build();
+
+if (verifyRepositoriesRequested)
+{
+    try
+    {
+        Environment.ExitCode =
+            await RepositoryVerification.RunAsync(
+                app.Services);
+    }
+    finally
+    {
+        await app.DisposeAsync();
+    }
+
+    return;
+}
 
 if (await app.HandleSeedingCommandAsync(args))
 {
