@@ -1,3 +1,4 @@
+using AssetManagement.Middleware;
 
 using AssetManagement.Data;
 using AssetManagement.Extensions;
@@ -57,6 +58,26 @@ if (verifyBusinessRequested)
 
     args = Array.Empty<string>();
 }
+var testApiRequested = args.Any(arg =>
+    string.Equals(
+        arg,
+        "--test-api",
+        StringComparison.OrdinalIgnoreCase));
+
+if (testApiRequested)
+{
+    if (args.Length != 1)
+    {
+        Console.Error.WriteLine(
+            "--test-api must be used without additional arguments.");
+
+        Environment.ExitCode = 1;
+        return;
+    }
+
+    args = Array.Empty<string>();
+}
+
 var builder = WebApplication.CreateBuilder(applicationArgs);
 
 builder.Host.UseSerilog(
@@ -101,6 +122,36 @@ if (verifyBusinessRequested)
 
     connectionString = testConnection.ConnectionString;
 }
+if (testApiRequested)
+{
+    if (!builder.Environment.IsDevelopment())
+    {
+        throw new InvalidOperationException(
+            "Test API requires the Development environment.");
+    }
+
+    var testConnection =
+        new Npgsql.NpgsqlConnectionStringBuilder(connectionString);
+
+    if (testConnection.Database != "asset_management")
+    {
+        throw new InvalidOperationException(
+            "Unexpected source database for test API.");
+    }
+
+    testConnection.Database = "asset_management_test";
+
+    connectionString = testConnection.ConnectionString;
+
+    builder.WebHost.UseUrls("http://127.0.0.1:5081");
+
+    Console.WriteLine(
+        "[TEST API] Database: asset_management_test");
+
+    Console.WriteLine(
+        "[TEST API] Address: http://127.0.0.1:5081");
+}
+
 builder.Services.AddDbContext<ApplicationDbContext>(
     options => options.UseNpgsql(connectionString));
 
@@ -111,13 +162,59 @@ builder.Services.AddControllersWithViews();
 
 builder.Services.AddEndpointsApiExplorer();
 
-builder.Services.AddSwaggerGen();
+builder.Services.AddSwaggerGen(options =>
+{
+    options.SwaggerDoc("v1", new Microsoft.OpenApi.OpenApiInfo
+    {
+        Title = "EAMS Enterprise API",
+        Version = "v1",
+        Description =
+            "Enterprise Asset Management System. " +
+            "Asset inventory, organizational management, " +
+            "allocation, maintenance and financial analytics."
+    });
+
+    options.CustomSchemaIds(type =>
+        type.FullName?.Replace("+", ".") ?? type.Name);
+});
 
 builder.Services.AddHealthChecks();
 
 builder.Services.AddEnterpriseSeeding();
 
 var app = builder.Build();
+
+if (testApiRequested)
+{
+    using var scope = app.Services.CreateScope();
+
+    var database = scope.ServiceProvider
+        .GetRequiredService<ApplicationDbContext>();
+
+    if (database.Database.GetDbConnection().Database
+        != "asset_management_test")
+    {
+        throw new InvalidOperationException(
+            "Test API database isolation check failed.");
+    }
+
+    if (!await database.Database.CanConnectAsync())
+    {
+        throw new InvalidOperationException(
+            "Cannot connect to the isolated test database.");
+    }
+
+    app.MapGet("/verification/environment", () =>
+        Results.Ok(new
+        {
+            mode = "http-verification",
+            database = "asset_management_test"
+        }));
+
+    Console.WriteLine(
+        "[PASS] Test database isolation verified.");
+}
+
 
 if (verifyBusinessRequested)
 {
@@ -159,6 +256,7 @@ if (await app.HandleSeedingCommandAsync(args))
 }
 
 app.UseSerilogRequestLogging();
+app.UseMiddleware<ApiExceptionMiddleware>();
 
 if (app.Environment.IsDevelopment())
 {
