@@ -1,0 +1,299 @@
+@using AssetManagement.Enums
+@using System.Globalization
+@model AssetManagement.Models.DTOs.DashboardResponse
+
+@{
+    Layout = "_EnterpriseLayout";
+    ViewData["Title"] = "Overview";
+
+    var available = Model.AssetStatuses
+        .Where(x => x.Status == AssetStatus.Available)
+        .Sum(x => x.Count);
+
+    var allocated = Model.AssetStatuses
+        .Where(x => x.Status == AssetStatus.Allocated)
+        .Sum(x => x.Count);
+
+    var maintenance = Model.AssetStatuses
+        .Where(x => x.Status == AssetStatus.UnderMaintenance)
+        .Sum(x => x.Count);
+
+    var retired = Model.AssetStatuses
+        .Where(x => x.Status == AssetStatus.Retired)
+        .Sum(x => x.Count);
+
+    var lost = Model.AssetStatuses
+        .Where(x => x.Status == AssetStatus.Lost)
+        .Sum(x => x.Count);
+
+    var denominator = Math.Max(Model.TotalAssets, 1);
+
+    var distribution = new[]
+    {
+        (Name: "Available", Count: available, Color: "#2563eb"),
+        (Name: "Allocated", Count: allocated, Color: "#0d9488"),
+        (Name: "Maintenance", Count: maintenance, Color: "#f59e0b"),
+        (Name: "Retired", Count: retired, Color: "#94a3b8"),
+        (Name: "Lost", Count: lost, Color: "#ef4444")
+    };
+
+    var segments = new List<string>();
+    decimal position = 0;
+
+    foreach (var item in distribution)
+    {
+        var end = position + item.Count * 100m / denominator;
+
+        segments.Add(
+            $"{item.Color} " +
+            $"{position.ToString("0.####", CultureInfo.InvariantCulture)}% " +
+            $"{end.ToString("0.####", CultureInfo.InvariantCulture)}%");
+
+        position = end;
+    }
+
+    var gradient = Model.TotalAssets == 0
+        ? "#e2e8f0"
+        : $"conic-gradient({string.Join(", ", segments)})";
+}
+
+<section class="page-heading">
+    <div>
+        <span class="eyebrow">Enterprise intelligence</span>
+        <h1>Asset overview</h1>
+        <p>Monitor inventory, utilization and financial performance.</p>
+    </div>
+
+    <a class="button" asp-controller="Dashboard"
+       asp-action="Index">Refresh dashboard</a>
+</section>
+
+<div class="snapshot">
+    Snapshot generated:
+    @Model.GeneratedAt.ToString("dd MMM yyyy, HH:mm:ss") UTC
+</div>
+
+<section class="metric-grid" aria-label="Portfolio metrics">
+    <article class="metric-card">
+        <span class="metric-label">Total assets</span>
+        <strong class="metric-value">@Model.TotalAssets</strong>
+        <span class="metric-detail">@Model.TotalCategories categories</span>
+    </article>
+
+    <article class="metric-card teal">
+        <span class="metric-label">Active allocations</span>
+        <strong class="metric-value">@Model.ActiveAllocations</strong>
+        <span class="metric-detail">@Model.ReturnedAllocations returned</span>
+    </article>
+
+    <article class="metric-card purple">
+        <span class="metric-label">Active employees</span>
+        <strong class="metric-value">@Model.ActiveEmployees</strong>
+        <span class="metric-detail">@Model.TotalDepartments departments</span>
+    </article>
+
+    <article class="metric-card amber">
+        <span class="metric-label">Under maintenance</span>
+        <strong class="metric-value">@maintenance</strong>
+        <span class="metric-detail">
+            @Model.ScheduledMaintenance scheduled
+        </span>
+    </article>
+</section>
+
+<section class="alert-grid" aria-label="Operational alerts">
+    <article class="alert-card">
+        <span>Overdue allocations</span>
+        <strong>@Model.OverdueAllocations</strong>
+    </article>
+
+    <article class="alert-card">
+        <span>Warranties expiring within 30 days</span>
+        <strong>@Model.ExpiringWarranties</strong>
+    </article>
+
+    <article class="alert-card">
+        <span>Lost assets</span>
+        <strong>@lost</strong>
+    </article>
+</section>
+
+<div class="dashboard-grid">
+    <section class="panel">
+        <div class="panel-heading">
+            <h2>Asset distribution</h2>
+            <p>Current inventory by lifecycle status</p>
+        </div>
+
+        <div class="distribution">
+            <div class="donut"
+                 style="background: @gradient"
+                 aria-hidden="true">
+                <div class="donut-center">
+                    <strong>@Model.TotalAssets</strong>
+                    <small>Total assets</small>
+                </div>
+            </div>
+
+            <div class="legend">
+                @foreach (var item in distribution)
+                {
+                    <div class="legend-row">
+                        <span class="legend-dot"
+                              style="background: @item.Color"></span>
+                        <span>@item.Name</span>
+                        <strong>@item.Count</strong>
+                    </div>
+                }
+            </div>
+        </div>
+    </section>
+
+    <section class="panel">
+        <div class="panel-heading">
+            <h2>Maintenance performance</h2>
+            <p>Service records across the enterprise</p>
+        </div>
+
+        <div class="maintenance-grid">
+            <div>
+                <span>Scheduled</span>
+                <strong>@Model.ScheduledMaintenance</strong>
+            </div>
+            <div>
+                <span>In progress</span>
+                <strong>@Model.InProgressMaintenance</strong>
+            </div>
+            <div>
+                <span>Completed</span>
+                <strong>@Model.CompletedMaintenance</strong>
+            </div>
+            <div>
+                <span>Cancelled</span>
+                <strong>@Model.CancelledMaintenance</strong>
+            </div>
+        </div>
+    </section>
+</div>
+
+<section class="panel">
+    <div class="panel-heading">
+        <h2>Portfolio valuation</h2>
+        <p>Acquisition, depreciation and maintenance expenditure by currency</p>
+    </div>
+
+    @if (Model.Financials.Count == 0)
+    {
+        <p class="empty-state">No financial records available.</p>
+    }
+
+    @foreach (var financial in Model.Financials)
+    {
+        var retained = financial.PurchaseValue > 0
+            ? Math.Clamp(
+                financial.CurrentValue / financial.PurchaseValue * 100m,
+                0m, 100m)
+            : 0m;
+
+        var retainedWidth = retained.ToString(
+            "0.##", CultureInfo.InvariantCulture);
+
+        <article class="currency-panel">
+            <div class="currency-heading">
+                <strong>@financial.Currency portfolio</strong>
+                <span>@financial.AssetCount assets</span>
+            </div>
+
+            <div class="financial-grid">
+                <div>
+                    <span>Acquisition value</span>
+                    <strong>@financial.PurchaseValue.ToString("N2")</strong>
+                </div>
+                <div>
+                    <span>Current value</span>
+                    <strong>@financial.CurrentValue.ToString("N2")</strong>
+                </div>
+                <div>
+                    <span>Depreciation</span>
+                    <strong>@financial.Depreciation.ToString("N2")</strong>
+                </div>
+                <div>
+                    <span>Maintenance expenditure</span>
+                    <strong>@financial.CompletedMaintenanceCost.ToString("N2")</strong>
+                </div>
+            </div>
+
+            <div class="progress-track"
+                 role="progressbar"
+                 aria-label="Portfolio value retained"
+                 aria-valuemin="0"
+                 aria-valuemax="100"
+                 aria-valuenow="@retainedWidth">
+                <div class="progress-fill"
+                     style="width: @(retainedWidth)%"></div>
+            </div>
+
+            <div class="progress-caption">
+                <span>Portfolio value retained</span>
+                <strong>@retained.ToString("N2")%</strong>
+            </div>
+        </article>
+    }
+</section>
+
+<div class="dashboard-grid">
+    <section class="panel">
+        <div class="panel-heading">
+            <h2>Assets by category</h2>
+            <p>Inventory composition</p>
+        </div>
+
+        @foreach (var category in Model.Categories
+            .OrderByDescending(x => x.AssetCount))
+        {
+            var width = (category.AssetCount * 100m / denominator)
+                .ToString("0.##", CultureInfo.InvariantCulture);
+
+            <div class="category-row">
+                <div class="progress-caption">
+                    <span>@category.Name</span>
+                    <strong>@category.AssetCount</strong>
+                </div>
+                <div class="progress-track">
+                    <div class="progress-fill"
+                         style="width: @(width)%"></div>
+                </div>
+            </div>
+        }
+    </section>
+
+    <section class="panel">
+        <div class="panel-heading">
+            <h2>Department utilization</h2>
+            <p>Employees and assigned equipment</p>
+        </div>
+
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Department</th>
+                        <th>Employees</th>
+                        <th>Allocations</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var department in Model.Departments
+                        .OrderBy(x => x.Name))
+                    {
+                        <tr>
+                            <td>@department.Name</td>
+                            <td>@department.EmployeeCount</td>
+                            <td>@department.ActiveAllocations</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>

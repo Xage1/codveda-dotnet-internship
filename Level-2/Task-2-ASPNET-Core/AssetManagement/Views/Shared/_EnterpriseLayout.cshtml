@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#101b30" />
+
+    <title>@ViewData["Title"] | EAMS</title>
+
+    <link rel="stylesheet"
+          href="~/css/enterprise.css"
+          asp-append-version="true" />
+</head>
+<body>
+    <a class="skip-link" href="#main-content">
+        Skip to content
+    </a>
+
+    <div class="app-shell">
+        <aside class="sidebar" id="sidebar">
+            <a class="brand" asp-controller="Dashboard"
+               asp-action="Index">
+                <span class="brand-symbol">E</span>
+                <span>
+                    <strong>EAMS</strong>
+                    <small>Enterprise Edition</small>
+                </span>
+            </a>
+
+            <div class="navigation-label">Workspace</div>
+
+            <nav aria-label="Main navigation">
+                <a class="nav-link active"
+                   asp-controller="Dashboard"
+                   asp-action="Index"
+                   aria-current="page">
+                    <span class="nav-symbol">01</span>
+                    Overview
+                </a>
+
+                <span class="nav-link pending">
+                    <span class="nav-symbol">02</span>
+                    Assets
+                </span>
+
+                <span class="nav-link pending">
+                    <span class="nav-symbol">03</span>
+                    Categories
+                </span>
+
+                <span class="nav-link pending">
+                    <span class="nav-symbol">04</span>
+                    Departments
+                </span>
+
+                <span class="nav-link pending">
+                    <span class="nav-symbol">05</span>
+                    Employees
+                </span>
+
+                <span class="nav-link pending">
+                    <span class="nav-symbol">06</span>
+                    Allocations
+                </span>
+
+                <span class="nav-link pending">
+                    <span class="nav-symbol">07</span>
+                    Maintenance
+                </span>
+            </nav>
+
+            <div class="navigation-label">System</div>
+
+            <nav aria-label="System navigation">
+                <a class="nav-link" href="/health">
+                    System health
+                </a>
+
+                @if (Context.RequestServices
+                    .GetService(typeof(
+                        Microsoft.AspNetCore.Hosting.IWebHostEnvironment))
+                    is Microsoft.AspNetCore.Hosting.IWebHostEnvironment env
+                    && env.EnvironmentName == "Development")
+                {
+                    <a class="nav-link"
+                       href="/swagger/index.html">
+                        API documentation
+                    </a>
+                }
+            </nav>
+
+            <div class="sidebar-footer">
+                <span class="system-dot"></span>
+                Enterprise Asset Management
+                <small>Version 1.0</small>
+            </div>
+        </aside>
+
+        <div class="workspace">
+            <header class="topbar">
+                <div class="topbar-start">
+                    <button type="button"
+                            id="menu-toggle"
+                            class="menu-toggle"
+                            aria-controls="sidebar"
+                            aria-expanded="false"
+                            aria-label="Toggle navigation">
+                        Menu
+                    </button>
+
+                    <span class="breadcrumb">
+                        Workspace / @ViewData["Title"]
+                    </span>
+                </div>
+
+                <div class="workspace-identity">
+                    <span class="avatar">EA</span>
+                    <span>Asset Management</span>
+                </div>
+            </header>
+
+            <main id="main-content" class="main-content">
+                @RenderBody()
+            </main>
+
+            <footer class="footer">
+                <span>Enterprise Asset Management System</span>
+                <span>Codveda Technologies Internship</span>
+            </footer>
+        </div>
+    </div>
+
+    <script src="~/js/enterprise.js"
+            asp-append-version="true"></script>
+
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>
