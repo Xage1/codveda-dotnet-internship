@@ -32,3 +32,11 @@ document.addEventListener("DOMContentLoaded", () => {
     window.matchMedia("(min-width: 761px)")
         .addEventListener("change", () => setOpen(false));
 });
+
+document.addEventListener("submit", (event) => {
+    const message = event.target.dataset.confirm;
+
+    if (message && !window.confirm(message)) {
+        event.preventDefault();
+    }
+});

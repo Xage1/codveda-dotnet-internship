@@ -1,0 +1,133 @@
+@using AssetManagement.Enums
+@model AssetManagement.Models.DTOs.AssetResponse
+
+@{
+    Layout = "_EnterpriseLayout";
+    ViewData["Title"] = "Asset details";
+}
+
+<section class="page-heading">
+    <div>
+        <span class="eyebrow">@Model.AssetTag</span>
+        <h1>@Model.Name</h1>
+        <span class="status-tag status-@Model.Status.ToString().ToLowerInvariant()">
+            @Model.Status
+        </span>
+    </div>
+
+    <div class="action-group">
+        @if (Model.Status == AssetStatus.Available)
+        {
+            <a class="button" asp-action="Edit"
+               asp-route-id="@Model.Id">Edit asset</a>
+        }
+        <a class="button secondary" asp-action="Index">Inventory</a>
+    </div>
+</section>
+
+@if (TempData["Success"] is string success)
+{
+    <div class="notice success" role="status">@success</div>
+}
+
+@if (TempData["Error"] is string error)
+{
+    <div class="notice error" role="alert">@error</div>
+}
+
+<section class="metric-grid">
+    <article class="metric-card">
+        <span class="metric-label">Purchase value</span>
+        <strong class="detail-value">
+            @Model.Currency @Model.PurchaseCost.ToString("N2")
+        </strong>
+    </article>
+    <article class="metric-card teal">
+        <span class="metric-label">Current value</span>
+        <strong class="detail-value">
+            @Model.Currency @Model.CurrentValue.ToString("N2")
+        </strong>
+    </article>
+    <article class="metric-card amber">
+        <span class="metric-label">Depreciation</span>
+        <strong class="detail-value">
+            @Model.Currency @Model.DepreciationAmount.ToString("N2")
+        </strong>
+    </article>
+    <article class="metric-card purple">
+        <span class="metric-label">Depreciation rate</span>
+        <strong class="detail-value">
+            @Model.DepreciationPercentage.ToString("N2")%
+        </strong>
+    </article>
+</section>
+
+<section class="panel">
+    <div class="panel-heading">
+        <h2>Equipment information</h2>
+    </div>
+
+    <dl class="detail-grid">
+        <div><dt>Asset tag</dt><dd>@Model.AssetTag</dd></div>
+        <div><dt>Condition</dt><dd>@Model.Condition</dd></div>
+        <div><dt>Manufacturer</dt><dd>@(Model.Manufacturer ?? "-")</dd></div>
+        <div><dt>Model number</dt><dd>@(Model.ModelNumber ?? "-")</dd></div>
+        <div><dt>Serial number</dt><dd>@(Model.SerialNumber ?? "-")</dd></div>
+        <div><dt>Location</dt><dd>@(Model.Location ?? "-")</dd></div>
+        <div><dt>Supplier</dt><dd>@(Model.Supplier ?? "-")</dd></div>
+        <div><dt>Purchase date</dt><dd>@(Model.PurchaseDate?.ToString("dd MMM yyyy") ?? "-")</dd></div>
+        <div><dt>Warranty expiry</dt><dd>@(Model.WarrantyExpiryDate?.ToString("dd MMM yyyy") ?? "-")</dd></div>
+        <div><dt>Last updated</dt><dd>@Model.UpdatedAt.ToString("dd MMM yyyy HH:mm") UTC</dd></div>
+    </dl>
+
+    <h2>Description</h2>
+    <p>@(Model.Description ?? "No description provided.")</p>
+</section>
+
+@if (Model.Status != AssetStatus.Retired &&
+     Model.Status != AssetStatus.Lost)
+{
+    <section class="panel">
+        <div class="panel-heading">
+            <h2>Update valuation</h2>
+            <p>Adjust the recorded current value of this asset.</p>
+        </div>
+
+        <form method="post" asp-action="Valuation"
+              asp-route-id="@Model.Id" asp-antiforgery="true"
+              class="action-group">
+
+            <div class="field">
+                <label for="currentValue">Current value (@Model.Currency)</label>
+                <input id="currentValue" name="currentValue"
+                       type="number" min="0" step="0.01" required />
+            </div>
+
+            <button type="submit" class="button">Update value</button>
+        </form>
+    </section>
+}
+
+@if (Model.Status == AssetStatus.Available)
+{
+    <section class="panel danger-panel">
+        <div class="panel-heading">
+            <h2>Terminal lifecycle actions</h2>
+            <p>These actions cannot be reversed through the current application.</p>
+        </div>
+
+        <div class="action-group">
+            <form method="post" asp-action="Retire"
+                  asp-route-id="@Model.Id" asp-antiforgery="true"
+                  data-confirm="Retire this asset and set its current value to zero?">
+                <button type="submit" class="button danger">Retire asset</button>
+            </form>
+
+            <form method="post" asp-action="MarkLost"
+                  asp-route-id="@Model.Id" asp-antiforgery="true"
+                  data-confirm="Mark this asset as permanently lost?">
+                <button type="submit" class="button danger">Mark as lost</button>
+            </form>
+        </div>
+    </section>
+}

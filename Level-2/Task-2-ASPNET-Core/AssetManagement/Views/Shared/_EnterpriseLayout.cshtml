@@ -31,18 +31,19 @@
             <div class="navigation-label">Workspace</div>
 
             <nav aria-label="Main navigation">
-                <a class="nav-link active"
+                <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Dashboard" ? "active" : "")"
                    asp-controller="Dashboard"
                    asp-action="Index"
-                   aria-current="page">
+                   >
                     <span class="nav-symbol">01</span>
                     Overview
                 </a>
 
-                <span class="nav-link pending">
+                <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Assets" ? "active" : "")"
+                   asp-controller="Assets" asp-action="Index">
                     <span class="nav-symbol">02</span>
                     Assets
-                </span>
+                </a>
 
                 <span class="nav-link pending">
                     <span class="nav-symbol">03</span>
