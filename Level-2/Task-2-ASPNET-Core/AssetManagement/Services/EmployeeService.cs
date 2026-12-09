@@ -126,6 +126,11 @@ public sealed class EmployeeService(
             {
                 var entity = await GetTrackedAsync(id, ct);
 
+                BusinessGuard.RequireState(
+                    entity.IsActive ||
+                    entity.DepartmentId == values.DepartmentId,
+                    "Inactive employees cannot be transferred.");
+
                 await EnsureDepartmentAsync(
                     values.DepartmentId,
                     entity.IsActive ||

@@ -39,6 +39,24 @@ var applicationArgs = args.Where(x =>
         StringComparison.OrdinalIgnoreCase))
     .ToArray();
 
+var verifyBusinessRequested = args.Any(
+    arg => string.Equals(
+        arg, "--verify-business",
+        StringComparison.OrdinalIgnoreCase));
+
+if (verifyBusinessRequested)
+{
+    if (args.Length != 1)
+    {
+        Console.Error.WriteLine(
+            "--verify-business must be used independently.");
+
+        Environment.ExitCode = 1;
+        return;
+    }
+
+    args = Array.Empty<string>();
+}
 var builder = WebApplication.CreateBuilder(applicationArgs);
 
 builder.Host.UseSerilog(
@@ -68,6 +86,21 @@ var connectionString =
     ?? throw new InvalidOperationException(
         "DefaultConnection has not been configured.");
 
+if (verifyBusinessRequested)
+{
+    var testConnection =
+        new Npgsql.NpgsqlConnectionStringBuilder(connectionString);
+
+    if (testConnection.Database != "asset_management")
+    {
+        throw new InvalidOperationException(
+            "Unexpected source database for business verification.");
+    }
+
+    testConnection.Database = "asset_management_test";
+
+    connectionString = testConnection.ConnectionString;
+}
 builder.Services.AddDbContext<ApplicationDbContext>(
     options => options.UseNpgsql(connectionString));
 
@@ -85,6 +118,22 @@ builder.Services.AddHealthChecks();
 builder.Services.AddEnterpriseSeeding();
 
 var app = builder.Build();
+
+if (verifyBusinessRequested)
+{
+    try
+    {
+        Environment.ExitCode =
+            await BusinessVerification.RunAsync(app.Services);
+    }
+    finally
+    {
+        await app.DisposeAsync();
+    }
+
+    return;
+}
+
 
 if (verifyRepositoriesRequested)
 {
