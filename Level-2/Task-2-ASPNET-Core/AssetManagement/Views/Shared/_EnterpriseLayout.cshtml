@@ -45,20 +45,23 @@
                     Assets
                 </a>
 
-                <span class="nav-link pending">
+                <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Categories" ? "active" : "")"
+                   asp-controller="Categories" asp-action="Index">
                     <span class="nav-symbol">03</span>
                     Categories
-                </span>
+                </a>
 
-                <span class="nav-link pending">
+                <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Departments" ? "active" : "")"
+                   asp-controller="Departments" asp-action="Index">
                     <span class="nav-symbol">04</span>
                     Departments
-                </span>
+                </a>
 
-                <span class="nav-link pending">
+                <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Employees" ? "active" : "")"
+                   asp-controller="Employees" asp-action="Index">
                     <span class="nav-symbol">05</span>
                     Employees
-                </span>
+                </a>
 
                 <span class="nav-link pending">
                     <span class="nav-symbol">06</span>

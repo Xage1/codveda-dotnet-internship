@@ -1,0 +1,124 @@
+@model AssetManagement.Models.ViewModels.OrganizationDetailsModel
+
+@{
+    Layout = "_EnterpriseLayout";
+    ViewData["Title"] = Model.Singular + " details";
+}
+
+<section class="page-heading">
+    <div>
+        <span class="eyebrow">@Model.Singular details</span>
+        <h1>@Model.Name</h1>
+
+        <span class="status-tag @(Model.IsActive ? "status-available" : "status-inactive")">
+            @(Model.IsActive ? "Active" : "Inactive")
+        </span>
+    </div>
+
+    <div class="action-group">
+        <a class="button" asp-action="Edit"
+           asp-route-id="@Model.Id">Edit @Model.Singular.ToLowerInvariant()</a>
+
+        <a class="button secondary" asp-action="Index">Directory</a>
+    </div>
+</section>
+
+<partial name="~/Views/Organization/_Notifications.cshtml" />
+
+<section class="panel">
+    <div class="panel-heading">
+        <h2>@Model.Singular information</h2>
+    </div>
+
+    <dl class="detail-grid">
+        @foreach (var field in Model.Fields)
+        {
+            <div>
+                <dt>@field.Key</dt>
+                <dd>@field.Value</dd>
+            </div>
+        }
+    </dl>
+</section>
+
+@if (Model.Module == "Employees" && Model.IsActive)
+{
+    <section class="panel">
+        <div class="panel-heading">
+            <h2>Department transfer</h2>
+            <p>Transfer this employee to another active department.</p>
+        </div>
+
+        @if (Model.TransferDepartments.Count > 0)
+        {
+            <form method="post" asp-action="Transfer"
+                  asp-route-id="@Model.Id"
+                  asp-antiforgery="true"
+                  class="action-group">
+
+                <div class="field">
+                    <label for="departmentId">Destination department</label>
+                    <select id="departmentId" name="departmentId" required>
+                        <option value="">Select department</option>
+
+                        @foreach (var department in Model.TransferDepartments)
+                        {
+                            <option value="@department.Id">
+                                @department.Name (@department.Code)
+                            </option>
+                        }
+                    </select>
+                </div>
+
+                <button class="button" type="submit">Transfer employee</button>
+            </form>
+        }
+        else
+        {
+            <p>No alternative active departments are available.</p>
+        }
+    </section>
+}
+
+<section class="panel">
+    <div class="panel-heading">
+        <h2>Operational status</h2>
+        <p>Status changes remain subject to enterprise business rules.</p>
+    </div>
+
+    <form method="post"
+          asp-action="@(Model.IsActive ? "Deactivate" : "Activate")"
+          asp-route-id="@Model.Id"
+          asp-antiforgery="true"
+          data-confirm="Confirm this status change?">
+
+        <button class="button @(Model.IsActive ? "secondary" : "")"
+                type="submit">
+            @(Model.IsActive ? "Deactivate" : "Activate")
+            @Model.Singular.ToLowerInvariant()
+        </button>
+    </form>
+</section>
+
+@if (!Model.IsActive)
+{
+    <section class="panel danger-panel">
+        <div class="panel-heading">
+            <h2>Protected deletion</h2>
+            <p>
+                Deletion is permanent and will be rejected if the
+                record has protected dependencies.
+            </p>
+        </div>
+
+        <form method="post" asp-action="Delete"
+              asp-route-id="@Model.Id"
+              asp-antiforgery="true"
+              data-confirm="Permanently delete this record?">
+
+            <button class="button danger" type="submit">
+                Delete @Model.Singular.ToLowerInvariant()
+            </button>
+        </form>
+    </section>
+}
