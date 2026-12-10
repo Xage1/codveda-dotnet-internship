@@ -1,0 +1,74 @@
+name: EAMS maintenance lifecycle
+on:
+  pull_request:
+    paths:
+      - 'Level-2/Task-2-ASPNET-Core/AssetManagement/**'
+      - '.github/workflows/eams-maintenance-verification.yml'
+  push:
+    branches: [automation/eams-maintenance-tests]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  maintenance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: asset_admin
+          POSTGRES_PASSWORD: ephemeral_ci_only
+          POSTGRES_DB: asset_management_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U asset_admin -d asset_management_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    defaults:
+      run:
+        working-directory: Level-2/Task-2-ASPNET-Core/AssetManagement
+    env:
+      ASPNETCORE_ENVIRONMENT: Development
+      DOTNET_ENVIRONMENT: Development
+      ConnectionStrings__DefaultConnection: Host=127.0.0.1;Port=5432;Database=asset_management_test;Username=asset_admin;Password=ephemeral_ci_only
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Build and migrate disposable database
+        run: |
+          dotnet restore
+          dotnet build -c Release --no-restore
+          dotnet tool install --tool-path "$RUNNER_TEMP/ef" dotnet-ef --version 10.0.0
+          "$RUNNER_TEMP/ef/dotnet-ef" database update --configuration Release --no-build
+          "$RUNNER_TEMP/ef/dotnet-ef" migrations has-pending-model-changes --configuration Release --no-build
+          dotnet run -c Release --no-build --no-launch-profile -- --seed
+      - name: Verify MVC lifecycle
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Existing test mode requires the source name, then rewrites it to the
+          # only database created by this job. No development DB exists here.
+          export ConnectionStrings__DefaultConnection="${ConnectionStrings__DefaultConnection/Database=asset_management_test/Database=asset_management}"
+          dotnet bin/Release/net10.0/AssetManagement.dll --test-api > "$RUNNER_TEMP/eams.log" 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true; wait "$pid" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 60); do
+            if curl --fail --silent http://127.0.0.1:5081/verification/environment >/dev/null; then
+              break
+            fi
+            kill -0 "$pid"
+            sleep 1
+          done
+          python Verification/verify_maintenance_mvc.py
+      - name: Application log on failure
+        if: failure()
+        run: |
+          if test -f "$RUNNER_TEMP/eams.log"; then tail -n 200 "$RUNNER_TEMP/eams.log"; fi
