@@ -6,6 +6,7 @@ asset fixture. Run only against the --test-api instance on localhost:5081.
 Creates three historical maintenance records; use disposable fixtures/database.
 """
 import datetime
+from decimal import Decimal
 import http.cookiejar
 import json
 import re
@@ -81,13 +82,64 @@ def asset(id, status, name, condition=None):
         enum(r["condition"], *condition)
     return r
 
+class FinancialTable(HTMLParser):
+    """Read only the financial table, not navigation or other page text."""
+    def __init__(self, html):
+        super().__init__()
+        self.rows = {}
+        self.in_body = False
+        self.cell = None
+        self.row = []
+        self.feed(html)
+
+    def handle_starttag(self, tag, attrs):
+        if tag == "tbody":
+            self.in_body = True
+        if self.in_body and tag == "tr":
+            self.row = []
+        if self.in_body and tag in ("th", "td"):
+            self.cell = ""
+
+    def handle_data(self, data):
+        if self.cell is not None:
+            self.cell += data
+
+    def handle_endtag(self, tag):
+        if self.in_body and tag in ("th", "td") and self.cell is not None:
+            self.row.append(self.cell.strip())
+            self.cell = None
+        if self.in_body and tag == "tr":
+            assert len(self.row) == 6, self.row
+            currency = self.row[0]
+            assert currency not in self.rows, currency
+            self.rows[currency] = tuple(Decimal(v.replace(",", "")) for v in self.row[1:])
+        if tag == "tbody":
+            self.in_body = False
+
+
+def financial():
+    html = get("/reports/financial")
+    assert "Financial summary by currency" in html
+    assert "not accounting depreciation" in html
+    rows = FinancialTable(html).rows
+    assert rows, "Expected seeded financial rows"
+    for currency, (count, purchase, current, change, maintenance) in rows.items():
+        assert count > 0 and count == int(count), currency
+        assert change == current - purchase, currency
+        assert maintenance >= 0, currency
+    return rows
+
+
 def main():
     env = json.loads(get("/verification/environment"))
     assert env == {"mode": "http-verification", "database": "asset_management_test"}, env
     form = Form(get("/maintenance/create"))
     assert form.assets, "Seed eligible assets in the disposable test database first"
     aid = form.assets[0]
-    original = asset(aid, 1, "Available")["condition"]
+    initial_asset = asset(aid, 1, "Available")
+    currency = initial_asset["currency"]
+    before = financial()
+    assert currency in before, currency
     fields = dict(AssetId=aid, Title="MVC lifecycle verification", Type="1",
                   ScheduledAt=(datetime.datetime.now(datetime.timezone.utc) +
                                datetime.timedelta(hours=2)).strftime("%Y-%m-%dT%H:%M"),
@@ -138,6 +190,13 @@ def main():
     transition(id, "cancel")
     record(id, 4, "Cancelled")
     asset(aid, 1, "Available", (5, "Poor"))
+    after = financial()
+    assert before.keys() == after.keys()
+    for code, values in before.items():
+        expected = (*values[:4], values[4] + (Decimal("123.45") if code == currency else Decimal(0)))
+        assert after[code] == expected, (code, expected, after[code])
+    assert 'href="/reports/financial"' in get("/maintenance")
+    print("PASS: financial valuation arithmetic, currency isolation, completed-only cost delta and navigation")
     print("PASS: isolated MVC scheduling, duplicate rejection, invalid transitions, completion and cancellation")
 
 if __name__ == "__main__":
