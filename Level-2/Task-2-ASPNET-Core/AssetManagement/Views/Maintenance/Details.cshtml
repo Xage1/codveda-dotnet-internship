@@ -1,0 +1,269 @@
+@using AssetManagement.Enums
+@model AssetManagement.Models.ViewModels.MaintenanceDetailsModel
+
+@{
+    Layout = "_EnterpriseLayout";
+    ViewData["Title"] = "Maintenance details";
+
+    var record = Model.Record;
+
+    var statusClass = record.Status switch
+    {
+        MaintenanceStatus.Scheduled => "status-maintenance",
+        MaintenanceStatus.InProgress => "status-allocated",
+        MaintenanceStatus.Completed => "status-available",
+        MaintenanceStatus.Cancelled => "status-retired",
+        _ => ""
+    };
+
+    var overdue = record.Status == MaintenanceStatus.Scheduled &&
+        record.ScheduledAt < Model.GeneratedAt;
+}
+
+<section class="page-heading">
+    <div>
+        <span class="eyebrow">Maintenance details</span>
+        <h1>@record.Title</h1>
+
+        <span class="status-tag @statusClass">
+            @(record.Status == MaintenanceStatus.InProgress
+                ? "In progress"
+                : record.Status.ToString())
+        </span>
+
+        @if (overdue)
+        {
+            <span class="status-tag status-lost">
+                Overdue
+            </span>
+        }
+    </div>
+
+    <a class="button secondary" asp-action="Index">
+        Maintenance register
+    </a>
+</section>
+
+<partial name="~/Views/Organization/_Notifications.cshtml" />
+
+<section class="panel">
+    <div class="panel-heading">
+        <h2>Asset and service information</h2>
+    </div>
+
+    <dl class="detail-grid">
+        <div>
+            <dt>Asset</dt>
+            <dd>
+                <a class="text-link"
+                   asp-controller="Assets"
+                   asp-action="Details"
+                   asp-route-id="@Model.Asset.Id">
+                    @Model.Asset.AssetTag - @Model.Asset.Name
+                </a>
+            </dd>
+        </div>
+
+        <div>
+            <dt>Current asset status</dt>
+            <dd>@Model.Asset.Status</dd>
+        </div>
+
+        <div>
+            <dt>Current asset condition</dt>
+            <dd>@Model.Asset.Condition</dd>
+        </div>
+
+        <div>
+            <dt>Maintenance type</dt>
+            <dd>@record.Type</dd>
+        </div>
+
+        <div>
+            <dt>Service provider</dt>
+            <dd>@(record.ServiceProvider ?? "-")</dd>
+        </div>
+
+        <div>
+            <dt>Actual maintenance cost</dt>
+            <dd>
+                @(record.Status == MaintenanceStatus.Completed
+                    ? record.Cost.ToString("N2")
+                    : "-")
+            </dd>
+        </div>
+
+        <div>
+            <dt>Scheduled at (UTC)</dt>
+            <dd>@record.ScheduledAt.ToString("dd MMM yyyy HH:mm")</dd>
+        </div>
+
+        <div>
+            <dt>Started at (UTC)</dt>
+            <dd>@(record.StartedAt?.ToString("dd MMM yyyy HH:mm") ?? "-")</dd>
+        </div>
+
+        <div>
+            <dt>Completed at (UTC)</dt>
+            <dd>@(record.CompletedAt?.ToString("dd MMM yyyy HH:mm") ?? "-")</dd>
+        </div>
+
+        <div>
+            <dt>Description</dt>
+            <dd>@(record.Description ?? "-")</dd>
+        </div>
+
+        <div>
+            <dt>Maintenance notes</dt>
+            <dd>@(record.Notes ?? "-")</dd>
+        </div>
+    </dl>
+
+    <div class="action-group">
+        <a class="button secondary"
+           asp-action="Index"
+           asp-route-assetId="@record.AssetId">
+            View asset maintenance history
+        </a>
+    </div>
+</section>
+
+@if (record.Status == MaintenanceStatus.Scheduled)
+{
+    <section class="panel">
+        <div class="panel-heading">
+            <h2>Start maintenance</h2>
+
+            <p>Starting maintenance changes the asset status to Under Maintenance and prevents allocation.</p>
+        </div>
+
+        <form method="post"
+              asp-action="Start"
+              asp-route-id="@record.Id"
+              asp-antiforgery="true"
+              data-confirm="Start maintenance for this asset?">
+
+            <button class="button" type="submit">
+                Start maintenance
+            </button>
+        </form>
+    </section>
+}
+
+@if (record.Status == MaintenanceStatus.InProgress)
+{
+    <section class="panel">
+        <div class="panel-heading">
+            <h2>Complete maintenance</h2>
+
+            <p>Record the final service cost and asset condition before returning the asset to available status.</p>
+        </div>
+
+        <form method="post"
+              asp-action="Complete"
+              asp-route-id="@record.Id"
+              asp-antiforgery="true"
+              data-confirm="Complete this maintenance operation?">
+
+            <div class="form-grid">
+                <div class="field">
+                    <label for="cost">Actual maintenance cost</label>
+
+                    <input id="cost"
+                           name="Cost"
+                           type="number"
+                           min="0"
+                           max="9999999999999999.99"
+                           step="0.01"
+                           required />
+
+                    <small>Enter the actual cost, including zero when applicable.</small>
+                </div>
+
+                <div class="field">
+                    <label for="condition">
+                        Asset condition after maintenance
+                    </label>
+
+                    <select id="condition"
+                            name="Condition"
+                            required>
+
+                        <option value="">Select final condition</option>
+
+                        @foreach (var condition in Enum.GetValues<AssetCondition>())
+                        {
+                            <option value="@((int)condition)">
+                                @condition
+                            </option>
+                        }
+                    </select>
+                </div>
+
+                <div class="field full-width">
+                    <label for="notes">Completion notes</label>
+
+                    <textarea id="notes"
+                              name="Notes"
+                              rows="5"
+                              maxlength="2000"></textarea>
+
+                    <small>Providing notes replaces the existing maintenance notes. Leaving this blank preserves them.</small>
+                </div>
+            </div>
+
+            <div class="action-group">
+                <button class="button" type="submit">
+                    Confirm completion
+                </button>
+            </div>
+        </form>
+    </section>
+}
+
+@if (record.Status == MaintenanceStatus.Scheduled ||
+     record.Status == MaintenanceStatus.InProgress)
+{
+    <section class="panel">
+        <div class="panel-heading">
+            <h2>Cancel maintenance</h2>
+
+            @if (record.Status == MaintenanceStatus.InProgress)
+            {
+                <p>
+                    Cancelling started maintenance marks the asset
+                    condition as Poor and returns it to available status.
+                    Inspection is required before allocation.
+                </p>
+            }
+            else
+            {
+                <p>
+                    Cancel this scheduled operation while retaining its
+                    historical record.
+                </p>
+            }
+        </div>
+
+        <form method="post"
+              asp-action="Cancel"
+              asp-route-id="@record.Id"
+              asp-antiforgery="true"
+              data-confirm="Are you sure you want to cancel this maintenance operation?">
+
+            <button class="button secondary" type="submit">
+                Cancel maintenance
+            </button>
+        </form>
+    </section>
+}
+else
+{
+    <section class="panel">
+        <div class="panel-heading">
+            <h2>Closed maintenance record</h2>
+
+            <p>This operation is closed and retained for historical reference.</p>
+        </div>
+    </section>
+}

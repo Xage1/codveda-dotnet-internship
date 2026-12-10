@@ -1,0 +1,114 @@
+@using AssetManagement.Enums
+@model AssetManagement.Models.ViewModels.MaintenanceFormModel
+
+@{
+    Layout = "_EnterpriseLayout";
+    ViewData["Title"] = "Schedule maintenance";
+}
+
+<section class="page-heading">
+    <div>
+        <span class="eyebrow">Asset operations</span>
+        <h1>Schedule maintenance</h1>
+        <p>Create a service operation for an eligible enterprise asset.</p>
+    </div>
+
+    <a class="button secondary" asp-action="Index">Maintenance register</a>
+</section>
+
+<form method="post"
+      asp-action="Create"
+      asp-antiforgery="true">
+
+    <div asp-validation-summary="All"></div>
+
+    <section class="panel">
+        <div class="panel-heading">
+            <h2>Maintenance information</h2>
+            <p>Assets with active allocations or unfinished maintenance cannot be scheduled.</p>
+        </div>
+
+        <div class="form-grid">
+            <div class="field">
+                <label asp-for="AssetId"></label>
+
+                <select asp-for="AssetId"
+                        asp-items="ViewBag.AssetOptions"
+                        required>
+                    <option value="">Select eligible asset</option>
+                </select>
+
+                <span asp-validation-for="AssetId"></span>
+            </div>
+
+            <div class="field">
+                <label asp-for="Title"></label>
+                <input asp-for="Title" maxlength="200" required />
+                <span asp-validation-for="Title"></span>
+            </div>
+
+            <div class="field">
+                <label asp-for="Type"></label>
+
+                <select asp-for="Type"
+                        asp-items="Html.GetEnumSelectList<MaintenanceType>()"
+                        required>
+                    <option value="">Select maintenance type</option>
+                </select>
+
+                <span asp-validation-for="Type"></span>
+            </div>
+
+            <div class="field">
+                <label asp-for="ScheduledAt"></label>
+
+                <input asp-for="ScheduledAt"
+                       type="datetime-local"
+                       required />
+
+                <span asp-validation-for="ScheduledAt"></span>
+
+                <small>Enter the scheduled time in UTC.</small>
+            </div>
+
+            <div class="field full-width">
+                <label asp-for="ServiceProvider"></label>
+
+                <input asp-for="ServiceProvider"
+                       maxlength="200" />
+
+                <span asp-validation-for="ServiceProvider"></span>
+            </div>
+
+            <div class="field full-width">
+                <label asp-for="Description"></label>
+
+                <textarea asp-for="Description"
+                          rows="5"
+                          maxlength="2000"></textarea>
+
+                <span asp-validation-for="Description"></span>
+            </div>
+
+            <div class="field full-width">
+                <label asp-for="Notes"></label>
+
+                <textarea asp-for="Notes"
+                          rows="4"
+                          maxlength="2000"></textarea>
+
+                <span asp-validation-for="Notes"></span>
+            </div>
+        </div>
+    </section>
+
+    <div class="action-group">
+        <button class="button" type="submit">
+            Confirm maintenance schedule
+        </button>
+
+        <a class="button secondary" asp-action="Index">
+            Cancel
+        </a>
+    </div>
+</form>

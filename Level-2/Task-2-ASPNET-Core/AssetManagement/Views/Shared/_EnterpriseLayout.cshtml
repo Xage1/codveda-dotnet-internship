@@ -69,10 +69,11 @@
                     Allocations
                 </a>
 
-                <span class="nav-link pending">
+                <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Maintenance" ? "active" : "")"
+                   asp-controller="Maintenance" asp-action="Index">
                     <span class="nav-symbol">07</span>
                     Maintenance
-                </span>
+                </a>
             </nav>
 
             <div class="navigation-label">System</div>
