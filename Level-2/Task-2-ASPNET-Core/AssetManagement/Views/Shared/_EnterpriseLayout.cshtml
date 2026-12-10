@@ -74,6 +74,11 @@
                     <span class="nav-symbol">07</span>
                     Maintenance
                 </a>
+                <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "FinancialReports" ? "active" : "")"
+                   asp-controller="FinancialReports" asp-action="Index">
+                    <span class="nav-symbol">08</span>
+                    Financial reporting
+                </a>
             </nav>
 
             <div class="navigation-label">System</div>
