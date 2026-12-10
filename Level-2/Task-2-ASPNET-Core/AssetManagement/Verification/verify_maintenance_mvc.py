@@ -122,7 +122,12 @@ def main():
     r = record(id, 3, "Completed")
     assert r["completedAt"] and r["cost"] == 123.45 and r["notes"] == "Completed test"
     asset(aid, 1, "Available", (3, "Good"))
-    transition(id, "cancel")
+    # Terminal details intentionally have no forms. Obtain a valid token
+    # from the scheduling page in the same cookie session to test the server guard.
+    path = "/maintenance/" + id
+    assert Form(get(path)).token is None, "Closed record exposes a form"
+    location, _ = post(path + "/cancel", "/maintenance/create", {})
+    assert location == path, location
     assert record(id, 3, "Completed") == r
     id = schedule()
     transition(id, "cancel")
