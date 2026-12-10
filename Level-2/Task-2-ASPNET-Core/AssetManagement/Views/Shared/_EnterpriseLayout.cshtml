@@ -63,10 +63,11 @@
                     Employees
                 </a>
 
-                <span class="nav-link pending">
+                <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Allocations" ? "active" : "")"
+                   asp-controller="Allocations" asp-action="Index">
                     <span class="nav-symbol">06</span>
                     Allocations
-                </span>
+                </a>
 
                 <span class="nav-link pending">
                     <span class="nav-symbol">07</span>

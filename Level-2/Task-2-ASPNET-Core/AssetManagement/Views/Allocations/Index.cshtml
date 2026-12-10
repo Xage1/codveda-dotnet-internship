@@ -1,0 +1,114 @@
+@model AssetManagement.Models.ViewModels.AllocationDirectoryModel
+
+@{
+    Layout = "_EnterpriseLayout";
+    ViewData["Title"] = "Allocations";
+}
+
+<section class="page-heading">
+    <div>
+        <span class="eyebrow">Asset operations</span>
+        <h1>Asset allocations</h1>
+        <p>Manage employee assignments, returns and allocation history.</p>
+    </div>
+
+    <a class="button" asp-action="Create">+ Allocate asset</a>
+</section>
+
+<partial name="~/Views/Organization/_Notifications.cshtml" />
+
+<section class="panel">
+    <div class="panel-heading">
+        <h2>Allocation register</h2>
+        <p>@Model.TotalCount total records</p>
+    </div>
+
+    <div class="action-group">
+        <a class="button @(!Model.OverdueOnly ? "" : "secondary")"
+           asp-action="Index"
+           asp-route-overdueOnly="false">All allocations</a>
+
+        <a class="button @(Model.OverdueOnly ? "" : "secondary")"
+           asp-action="Index"
+           asp-route-overdueOnly="true">Overdue returns</a>
+    </div>
+
+    <div class="table-wrapper organization-table">
+        <table class="inventory-table">
+            <thead>
+                <tr>
+                    <th>Asset</th>
+                    <th>Employee</th>
+                    <th>Allocated</th>
+                    <th>Expected return</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Model.Items)
+                {
+                    var overdue = item.IsActive &&
+                        item.ExpectedReturnAt.HasValue &&
+                        item.ExpectedReturnAt.Value < Model.GeneratedAt;
+
+                    var status = !item.IsActive
+                        ? "Returned"
+                        : overdue ? "Overdue" : "Active";
+
+                    var statusClass = !item.IsActive
+                        ? "status-available"
+                        : overdue ? "status-lost" : "status-allocated";
+
+                    <tr>
+                        <td><strong>@Model.AssetNames[item.AssetId]</strong></td>
+                        <td>@Model.EmployeeNames[item.EmployeeId]</td>
+                        <td>@item.AllocatedAt.ToString("dd MMM yyyy")</td>
+                        <td>
+                            @(item.ExpectedReturnAt?.ToString("dd MMM yyyy") ?? "-")
+                        </td>
+                        <td>
+                            <span class="status-tag @statusClass">
+                                @status
+                            </span>
+                        </td>
+                        <td>
+                            <a class="text-link"
+                               asp-action="Details"
+                               asp-route-id="@item.Id">View details</a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+
+        @if (Model.Items.Count == 0)
+        {
+            <p class="empty-state">No allocations found.</p>
+        }
+    </div>
+
+    <div class="pagination">
+        <span>Page @Model.PageNumber of @Math.Max(1, Model.TotalPages)</span>
+
+        <div class="action-group">
+            @if (Model.PageNumber > 1)
+            {
+                <a class="button secondary"
+                   asp-action="Index"
+                   asp-route-pageNumber="@(Model.PageNumber - 1)"
+                   asp-route-pageSize="@Model.PageSize"
+                   asp-route-overdueOnly="@Model.OverdueOnly">Previous</a>
+            }
+
+            @if (Model.PageNumber < Model.TotalPages)
+            {
+                <a class="button secondary"
+                   asp-action="Index"
+                   asp-route-pageNumber="@(Model.PageNumber + 1)"
+                   asp-route-pageSize="@Model.PageSize"
+                   asp-route-overdueOnly="@Model.OverdueOnly">Next</a>
+            }
+        </div>
+    </div>
+</section>

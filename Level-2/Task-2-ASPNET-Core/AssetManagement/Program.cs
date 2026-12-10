@@ -157,6 +157,7 @@ builder.Services.AddDbContext<ApplicationDbContext>(
 
 builder.Services.AddRepositories();
 builder.Services.AddBusinessServices();
+builder.Services.AddScoped<AssetManagement.Services.AllocationDirectoryService>();
 
 builder.Services.AddControllersWithViews();
 
