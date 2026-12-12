@@ -1,0 +1,24 @@
+name: Authentication API
+on:
+  push:
+    branches: [automation/level2-task3-auth]
+  pull_request:
+    paths:
+      - 'Level-2/Task-3-Authentication/**'
+      - '.github/workflows/auth-ci.yml'
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: Level-2/Task-3-Authentication/AuthApi
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - run: dotnet restore
+      - run: dotnet build -c Release --no-restore
