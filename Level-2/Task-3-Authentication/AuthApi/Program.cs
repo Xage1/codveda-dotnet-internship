@@ -5,6 +5,9 @@ using Microsoft.AspNetCore.Identity;
 using System.Threading.RateLimiting;
 using AuthApi.Security;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authentication.OpenIdConnect;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.IdentityModel.Tokens;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -20,6 +23,7 @@ builder.Services.AddSingleton(_ => NpgsqlDataSource.Create(
     ?? throw new InvalidOperationException("Configure ConnectionStrings:Auth.")));
 builder.Services.AddScoped<UserStore>();
 builder.Services.AddScoped<RefreshStore>();
+builder.Services.AddScoped<ExternalIdentityStore>();
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = 429;
@@ -30,7 +34,7 @@ builder.Services.AddRateLimiter(options =>
             PermitLimit = 10, Window = TimeSpan.FromMinutes(1), QueueLimit = 0
         }));
 });
-builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+var authentication = builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
     {
         options.MapInboundClaims = false;
@@ -45,6 +49,67 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             ClockSkew = TimeSpan.Zero, NameClaimType = "sub", RoleClaimType = "role"
         };
     });
+authentication.AddCookie("External", options =>
+{
+    options.Cookie.Name = "__Host-auth-external";
+    options.Cookie.Path = "/";
+    options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+    options.Cookie.HttpOnly = true;
+    options.ExpireTimeSpan = TimeSpan.FromMinutes(5);
+    options.SlidingExpiration = false;
+});
+var enabledProviders = new HashSet<string>(StringComparer.Ordinal);
+foreach (var provider in new[] { "Google", "Microsoft" })
+{
+    var settings = builder.Configuration.GetSection($"ExternalProviders:{provider}").Get<ExternalProviderOptions>() ?? new();
+    if (!settings.Enabled) continue;
+    var authority = settings.GetAuthority(provider);
+    enabledProviders.Add(provider);
+    authentication.AddOpenIdConnect(provider, options =>
+    {
+        options.SignInScheme = "External";
+        options.Authority = authority;
+        options.ClientId = settings.ClientId;
+        options.ClientSecret = settings.ClientSecret;
+        options.CallbackPath = $"/signin-{provider.ToLowerInvariant()}";
+        options.ResponseType = "code";
+        options.UsePkce = true;
+        options.RequireHttpsMetadata = true;
+        options.MapInboundClaims = false;
+        options.SaveTokens = false;
+        options.Scope.Clear();
+        options.Scope.Add("openid");
+        options.Events.OnTokenValidated = async context =>
+        {
+            var subject = context.Principal?.FindFirst("sub")?.Value;
+            var issuer = context.SecurityToken.Issuer;
+            if (string.IsNullOrEmpty(subject))
+            {
+                context.Fail("Missing external subject.");
+                return;
+            }
+            var store = context.HttpContext.RequestServices.GetRequiredService<ExternalIdentityStore>();
+            var user = await store.FindAsync(issuer, subject, context.HttpContext.RequestAborted);
+            if (user is null)
+            {
+                context.Fail("External identity is not provisioned.");
+                return;
+            }
+            context.Principal = new System.Security.Claims.ClaimsPrincipal(
+                new System.Security.Claims.ClaimsIdentity(new[]
+                {
+                    new System.Security.Claims.Claim("external_issuer", issuer),
+                    new System.Security.Claims.Claim("external_subject", subject)
+                }, "External"));
+        };
+        options.Events.OnRemoteFailure = context =>
+        {
+            context.HandleResponse();
+            context.Response.StatusCode = 401;
+            return Task.CompletedTask;
+        };
+    });
+}
 builder.Services.AddAuthorization(options =>
 {
     options.AddPolicy("Admin", policy => policy.RequireRole("Admin"));
@@ -103,6 +168,31 @@ app.MapPost("/api/auth/refresh", async (RefreshRequest input, RefreshStore refre
         accessToken = issuer.Issue(grant.User.Subject, grant.User.Roles, grant.User.Permissions),
         refreshToken = grant.Token, tokenType = "Bearer"
     });
+}).RequireRateLimiting("credentials");
+app.MapGet("/api/auth/external/{provider}", (string provider) =>
+{
+    if (!enabledProviders.Contains(provider)) return Results.NotFound();
+    return Results.Challenge(new AuthenticationProperties
+    {
+        RedirectUri = "/api/auth/external/complete"
+    }, new[] { provider });
+}).RequireRateLimiting("credentials");
+app.MapGet("/api/auth/external/complete", async (HttpContext context,
+    ExternalIdentityStore store, RefreshStore refresh, TokenIssuer issuer, CancellationToken ct) =>
+{
+    context.Response.Headers.CacheControl = "no-store";
+    var result = await context.AuthenticateAsync("External");
+    await context.SignOutAsync("External");
+    var externalIssuer = result.Principal?.FindFirst("external_issuer")?.Value;
+    var subject = result.Principal?.FindFirst("external_subject")?.Value;
+    if (!result.Succeeded || externalIssuer is null || subject is null)
+        return Results.Unauthorized();
+    var user = await store.FindAsync(externalIssuer, subject, ct);
+    if (user is null) return Results.Unauthorized();
+    var token = await refresh.CreateAsync(user.Id, ct);
+    if (token is null) return Results.Unauthorized();
+    return Results.Ok(new { accessToken = issuer.Issue(user.Subject, user.Roles, user.Permissions),
+        refreshToken = token, tokenType = "Bearer" });
 }).RequireRateLimiting("credentials");
 app.Run();
 
