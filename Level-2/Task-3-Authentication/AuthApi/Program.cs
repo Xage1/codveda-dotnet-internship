@@ -19,6 +19,7 @@ builder.Services.AddSingleton(_ => NpgsqlDataSource.Create(
     builder.Configuration.GetConnectionString("Auth")
     ?? throw new InvalidOperationException("Configure ConnectionStrings:Auth.")));
 builder.Services.AddScoped<UserStore>();
+builder.Services.AddScoped<RefreshStore>();
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = 429;
@@ -73,7 +74,7 @@ app.MapPost("/api/auth/register", async (Credentials input, UserStore users,
     return Results.Accepted();
 }).RequireRateLimiting("credentials");
 app.MapPost("/api/auth/login", async (Credentials input, UserStore users,
-    PasswordCredentials passwords, TokenIssuer issuer, HttpContext context, CancellationToken ct) =>
+    PasswordCredentials passwords, TokenIssuer issuer, RefreshStore refresh, HttpContext context, CancellationToken ct) =>
 {
     var email = NormalizeEmail(input.Email);
     if (email is null || string.IsNullOrEmpty(input.Password) || input.Password.Length > 256)
@@ -86,9 +87,22 @@ app.MapPost("/api/auth/login", async (Credentials input, UserStore users,
         !await users.RehashAsync(user.Id, user.PasswordHash!,
             passwords.Hash(user.Subject, input.Password), ct))
         return Results.Unauthorized();
+    var refreshToken = await refresh.CreateAsync(user.Id, ct);
+    if (refreshToken is null) return Results.Unauthorized();
     context.Response.Headers.CacheControl = "no-store";
     return Results.Ok(new { accessToken = issuer.Issue(user.Subject, user.Roles, user.Permissions),
-        tokenType = "Bearer" });
+        refreshToken, tokenType = "Bearer" });
+}).RequireRateLimiting("credentials");
+app.MapPost("/api/auth/refresh", async (RefreshRequest input, RefreshStore refresh,
+    TokenIssuer issuer, HttpContext context, CancellationToken ct) =>
+{
+    context.Response.Headers.CacheControl = "no-store";
+    var grant = await refresh.RotateAsync(input.RefreshToken, ct);
+    if (grant is null) return Results.Unauthorized();
+    return Results.Ok(new {
+        accessToken = issuer.Issue(grant.User.Subject, grant.User.Roles, grant.User.Permissions),
+        refreshToken = grant.Token, tokenType = "Bearer"
+    });
 }).RequireRateLimiting("credentials");
 app.Run();
 
@@ -102,4 +116,5 @@ static string? NormalizeEmail(string? value)
 }
 
 public sealed record Credentials(string? Email, string? Password);
+public sealed record RefreshRequest(string? RefreshToken);
 public partial class Program { }
