@@ -12,20 +12,6 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    services:
-      postgres:
-        image: postgres:17
-        env:
-          POSTGRES_USER: auth_ci
-          POSTGRES_PASSWORD: disposable_ci_only
-          POSTGRES_DB: auth_ci
-        ports:
-          - 55439:5432
-        options: >-
-          --health-cmd 'pg_isready -U auth_ci -d auth_ci'
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 10
     defaults:
       run:
         working-directory: Level-2/Task-3-Authentication/AuthApi
@@ -37,6 +23,15 @@ jobs:
       - run: dotnet restore
       - run: dotnet build -c Release --no-restore
       - run: bash ../verify-auth.sh
+      - name: Start isolated PostgreSQL
+        run: |
+          docker run -d --name auth-ci-postgres -e POSTGRES_USER=auth_ci -e POSTGRES_PASSWORD=disposable_ci_only -e POSTGRES_DB=auth_ci -p 127.0.0.1:55439:5432 postgres:17
+          for i in {1..30}; do
+            if docker exec auth-ci-postgres pg_isready -U auth_ci -d auth_ci && PGPASSWORD=disposable_ci_only psql -h 127.0.0.1 -p 55439 -U auth_ci -d auth_ci -c 'SELECT 1'; then exit 0; fi
+            sleep 2
+          done
+          docker logs auth-ci-postgres
+          exit 1
       - name: Verify persistent authentication
         env:
           PGHOST: 127.0.0.1
@@ -45,3 +40,6 @@ jobs:
           PGPASSWORD: disposable_ci_only
           PGDATABASE: auth_ci
         run: bash ../verify-persistence.sh
+      - name: Remove isolated PostgreSQL
+        if: always()
+        run: docker rm -f auth-ci-postgres || true
