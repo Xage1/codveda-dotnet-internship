@@ -2,6 +2,12 @@
 & {
     Set-Location (Join-Path $PSScriptRoot "..\EquipmentInventory")
 
+    dotnet build -c Debug
+
+    if ($LASTEXITCODE -ne 0) {
+        exit 1
+    }
+
     $passed = 0
     $failed = 0
 
@@ -14,13 +20,30 @@
             [string[]]$Forbidden = @()
         )
 
-        $output = (
-            ($Inputs -join "`n") |
-                dotnet run --no-build -- @AppArguments 2>&1 |
-                Out-String
-        )
+        $inputFile = [System.IO.Path]::GetTempFileName()
 
-        $exitCode = $LASTEXITCODE
+        try {
+            $inputText = ($Inputs -join "`r`n") + "`r`n"
+
+            [System.IO.File]::WriteAllBytes(
+                $inputFile,
+                [System.Text.UTF8Encoding]::new($false).GetBytes($inputText)
+            )
+
+            $dll = (Resolve-Path ".\bin\Debug\net9.0\EquipmentInventory.dll").Path
+
+            $arguments = $AppArguments -join " "
+
+            $command = 'dotnet "' + $dll + '" ' +
+                       $arguments + ' < "' + $inputFile + '"'
+
+            $output = (cmd.exe /d /c $command 2>&1 | Out-String)
+
+            $exitCode = $LASTEXITCODE
+        }
+        finally {
+            Remove-Item $inputFile -Force -ErrorAction SilentlyContinue
+        }
 
         $missing = @(
             $Expected | Where-Object {
@@ -232,4 +255,10 @@
     Write-Host "Total tests: $($passed + $failed)"
     Write-Host "Passed: $passed" -ForegroundColor Green
     Write-Host "Failed: $failed" -ForegroundColor $(if ($failed -eq 0) {"Green"} else {"Red"})
+
+    if ($failed -gt 0) {
+        exit 1
+    }
+
+    exit 0
 }
