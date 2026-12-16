@@ -31,3 +31,44 @@ check 404 /api/auth/external/Microsoft
 check 404 /api/auth/external/Unknown
 check 401 /api/auth/external/complete
 # No database or live identity provider is required for these negative cases.
+
+# Exercise actual JWT middleware with independently signed tokens.
+jwt_token() {
+  python3 - "$1" "$2" "$3" "$4" <<'PY'
+import base64, hashlib, hmac, json, os, sys, time
+role, permission, variant, expiry = sys.argv[1:]
+def enc(data):
+    return base64.urlsafe_b64encode(data).rstrip(b"=").decode()
+header = enc(json.dumps({"alg":"HS256","typ":"JWT"}).encode())
+claims = {"sub":"ci-user","iss":"auth-ci","aud":"auth-ci","exp":int(time.time())+int(expiry),"role":role}
+if permission != "-": claims["permission"] = permission
+if variant == "issuer": claims["iss"] = "wrong"
+if variant == "audience": claims["aud"] = "wrong"
+payload = enc(json.dumps(claims).encode())
+data = header+"."+payload
+key = os.environ["Jwt__SigningKey"] if variant != "signature" else "incorrect-signing-key"
+print(data+"."+enc(hmac.new(key.encode(),data.encode(),hashlib.sha256).digest()))
+PY
+}
+check_token() {
+  local expected="$1" path="$2" token="$3" actual
+  actual=$(curl -sS -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $token" "$ASPNETCORE_URLS$path")
+  [[ "$actual" == "$expected" ]] || { echo "$path expected $expected got $actual"; exit 1; }
+  echo "PASS authenticated $path ($actual)"
+}
+user=$(jwt_token User - valid 300)
+admin=$(jwt_token Admin reports.read valid 300)
+check_token 200 /api/me "$user"
+check_token 403 /api/admin "$user"
+check_token 403 /api/reports "$user"
+check_token 200 /api/admin "$admin"
+check_token 200 /api/reports "$admin"
+check_token 403 /api/reports "$(jwt_token Admin - valid 300)"
+check_token 403 /api/admin "$(jwt_token User reports.read valid 300)"
+check_token 200 /api/reports "$(jwt_token User reports.read valid 300)"
+for variant in issuer audience signature; do
+  check_token 401 /api/me "$(jwt_token Admin reports.read "$variant" 300)"
+done
+check_token 401 /api/me "$(jwt_token Admin reports.read valid -60)"
+# A bearer token cannot substitute for the external sign-in cookie.
+check_token 401 /api/auth/external/complete "$admin"
