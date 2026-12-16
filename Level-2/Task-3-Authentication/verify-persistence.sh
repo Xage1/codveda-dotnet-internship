@@ -72,7 +72,12 @@ assert winner["refreshToken"] != race_tokens["refreshToken"]
 assert sql("SELECT count(*) FROM auth_refresh_families WHERE revoked_at IS NOT NULL")=="2"
 assert sql("SELECT count(*) FROM auth_refresh_sessions")=="4"
 print("PASS concurrent refresh replay and family revocation")
-# The tenth credential request is reserved for a real database-backed admin login.
+# The shared credential policy has consumed all ten permits (including refresh).
+# Verify rejection, then wait for a fresh fixed window without weakening the policy.
+request("/api/auth/login",429,credentials)
+import time
+time.sleep(61)
+# Verify a real database-backed admin login in the next window.
 # Promote only the disposable fixture; never expose a public role mutation endpoint.
 sql("UPDATE auth_users SET role='Admin' WHERE normalized_email='CI@EXAMPLE.INVALID'")
 admin=request("/api/auth/login",200,credentials)
