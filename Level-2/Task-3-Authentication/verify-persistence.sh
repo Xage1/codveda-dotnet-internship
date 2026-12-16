@@ -49,4 +49,27 @@ assert sql("SELECT count(*) FROM auth_users WHERE role='User' AND password_hash 
 assert sql("SELECT count(*) FROM auth_refresh_families WHERE revoked_at IS NOT NULL")=="1"
 assert sql("SELECT count(*) FROM auth_refresh_sessions")=="2"
 print("PASS persistence invariants")
+
+# Two simultaneous uses of the same refresh token must not both succeed.
+from concurrent.futures import ThreadPoolExecutor
+from threading import Barrier
+race_tokens=request("/api/auth/login",200,credentials)
+barrier=Barrier(2)
+def rotate_once():
+    barrier.wait(timeout=5)
+    payload=json.dumps({"refreshToken":race_tokens["refreshToken"]}).encode()
+    req=urllib.request.Request(base+"/api/auth/refresh",data=payload,headers={"Content-Type":"application/json"})
+    try:
+        with urllib.request.urlopen(req,timeout=10) as res:
+            return res.status,json.loads(res.read())
+    except urllib.error.HTTPError as err:
+        return err.code,None
+with ThreadPoolExecutor(max_workers=2) as pool:
+    outcomes=list(pool.map(lambda _: rotate_once(),range(2)))
+assert sorted(status for status,_ in outcomes)==[200,401],outcomes
+winner=next(body for status,body in outcomes if status==200)
+assert winner["refreshToken"] != race_tokens["refreshToken"]
+assert sql("SELECT count(*) FROM auth_refresh_families WHERE revoked_at IS NOT NULL")=="2"
+assert sql("SELECT count(*) FROM auth_refresh_sessions")=="4"
+print("PASS concurrent refresh replay and family revocation")
 PY
