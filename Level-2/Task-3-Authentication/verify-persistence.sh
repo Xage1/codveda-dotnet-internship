@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/AuthApi"
+[[ "${PGDATABASE:-}" == auth_ci && "${PGHOST:-}" == 127.0.0.1 && "${PGPORT:-}" == 55439 ]] || exit 1
+psql -X -v ON_ERROR_STOP=1 -f Persistence/schema.sql
+export Jwt__Issuer=auth-ci Jwt__Audience=auth-ci
+export Jwt__SigningKey="$(openssl rand -hex 32)"
+export ConnectionStrings__Auth="Host=$PGHOST;Port=$PGPORT;Database=$PGDATABASE;Username=$PGUSER;Password=$PGPASSWORD"
+export ExternalProviders__Google__Enabled=false ExternalProviders__Microsoft__Enabled=false
+export ASPNETCORE_URLS=http://127.0.0.1:5198
+log=$(mktemp)
+dotnet bin/Release/net10.0/AuthApi.dll >"$log" 2>&1 &
+pid=$!
+trap 'kill "$pid" 2>/dev/null || true; cat "$log"; rm -f "$log"' EXIT
+for i in {1..30}; do
+  if curl -fsS "$ASPNETCORE_URLS/health" >/dev/null 2>&1; then break; fi
+  sleep 1
+done
+python3 - <<'PY'
+import json, urllib.request, urllib.error, os, subprocess
+base=os.environ["ASPNETCORE_URLS"]
+def request(path, expected, data=None, token=None):
+    headers={"Content-Type":"application/json"}
+    if token: headers["Authorization"]="Bearer "+token
+    req=urllib.request.Request(base+path, data=json.dumps(data).encode() if data is not None else None, headers=headers)
+    try:
+        with urllib.request.urlopen(req, timeout=10) as res:
+            status, body=res.status,res.read()
+    except urllib.error.HTTPError as err:
+        status,body=err.code,err.read()
+    assert status==expected,(path,status,expected)
+    print("PASS",path,status)
+    return json.loads(body) if body and status==200 else None
+credentials={"email":"ci@example.invalid","password":"Test-only-password-123","role":"Admin"}
+request("/api/auth/register",202,credentials)
+request("/api/auth/register",202,credentials)
+request("/api/auth/login",401,dict(credentials,password="wrong"))
+tokens=request("/api/auth/login",200,credentials)
+request("/api/me",200,token=tokens["accessToken"])
+request("/api/admin",403,token=tokens["accessToken"])
+next_tokens=request("/api/auth/refresh",200,{"refreshToken":tokens["refreshToken"]})
+assert next_tokens["refreshToken"]!=tokens["refreshToken"]
+request("/api/auth/refresh",401,{"refreshToken":tokens["refreshToken"]})
+request("/api/auth/refresh",401,{"refreshToken":next_tokens["refreshToken"]})
+def sql(query):
+    return subprocess.check_output(["psql","-X","-At","-v","ON_ERROR_STOP=1","-c",query],text=True).strip()
+assert sql("SELECT count(*) FROM auth_users")=="1"
+assert sql("SELECT count(*) FROM auth_users WHERE role='User' AND password_hash IS NOT NULL")=="1"
+assert sql("SELECT count(*) FROM auth_refresh_families WHERE revoked_at IS NOT NULL")=="1"
+assert sql("SELECT count(*) FROM auth_refresh_sessions")=="2"
+print("PASS persistence invariants")
+PY
