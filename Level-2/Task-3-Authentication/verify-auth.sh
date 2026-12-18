@@ -76,7 +76,13 @@ check_token 401 /api/auth/external/complete "$admin"
 # Verify sensitive external endpoints never permit caching, including failures.
 for endpoint in /api/auth/external/Google /api/auth/external/Microsoft /api/auth/external/Unknown /api/auth/external/complete; do
   headers=$(curl -sS -D - -o /dev/null "$ASPNETCORE_URLS$endpoint")
-  printf '%s\n' "$headers" | grep -Eiq '^cache-control:[[:space:]]*no-store[[:space:]]*$' || {
+  # Cookie sign-out may add no-cache and other directives; require no-store as a complete directive.
+  printf '%s\n' "$headers" | tr -d '\r' | grep -Ei '^cache-control:' | cut -d: -f2- | tr ',' '\n' | grep -Ei '^[[:space:]]*no-store[[:space:]]*
+    echo "FAIL missing no-store: $endpoint"; exit 1;
+  }
+  echo "PASS no-store $endpoint"
+done
+ >/dev/null || {
     echo "FAIL missing no-store: $endpoint"; exit 1;
   }
   echo "PASS no-store $endpoint"
