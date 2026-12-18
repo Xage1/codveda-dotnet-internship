@@ -72,3 +72,12 @@ done
 check_token 401 /api/me "$(jwt_token Admin reports.read valid -60)"
 # A bearer token cannot substitute for the external sign-in cookie.
 check_token 401 /api/auth/external/complete "$admin"
+
+# Verify sensitive external endpoints never permit caching, including failures.
+for endpoint in /api/auth/external/Google /api/auth/external/Microsoft /api/auth/external/Unknown /api/auth/external/complete; do
+  headers=$(curl -sS -D - -o /dev/null "$ASPNETCORE_URLS$endpoint")
+  printf '%s\n' "$headers" | grep -Eiq '^cache-control:[[:space:]]*no-store[[:space:]]*$' || {
+    echo "FAIL missing no-store: $endpoint"; exit 1;
+  }
+  echo "PASS no-store $endpoint"
+done
