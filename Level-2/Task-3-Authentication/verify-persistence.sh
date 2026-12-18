@@ -97,4 +97,19 @@ sql("UPDATE auth_users SET is_enabled=false WHERE normalized_email='CI@EXAMPLE.I
 request("/api/auth/login",401,credentials)
 request("/api/auth/refresh",401,{"refreshToken":admin["refreshToken"]})
 print("PASS disabled identity and external endpoint rejection")
+
+# Verify the external identity schema's issuer/subject isolation and constraints.
+# This is database verification, not a successful OIDC protocol test.
+sql("INSERT INTO auth_external_identities (id,user_id,issuer,subject) SELECT gen_random_uuid(),id,'https://accounts.google.com','fixture-subject' FROM auth_users")
+sql("INSERT INTO auth_external_identities (id,user_id,issuer,subject) SELECT gen_random_uuid(),id,'https://login.microsoftonline.com/11111111-1111-1111-1111-111111111111/v2.0','fixture-subject' FROM auth_users")
+assert sql("SELECT count(*) FROM auth_external_identities WHERE subject='fixture-subject'")=="2"
+assert sql("SELECT count(*) FROM auth_external_identities e JOIN auth_users u ON u.id=e.user_id WHERE e.subject='fixture-subject' AND u.is_enabled")=="0"
+def rejects_sql(query):
+    result=subprocess.run(["psql","-X","-At","-v","ON_ERROR_STOP=1","-c",query],capture_output=True,text=True)
+    assert result.returncode!=0 and "duplicate key" in result.stderr,result.stderr
+rejects_sql("INSERT INTO auth_external_identities (id,user_id,issuer,subject) SELECT gen_random_uuid(),id,'https://accounts.google.com','fixture-subject' FROM auth_users")
+sql("UPDATE auth_users SET is_enabled=true WHERE normalized_email='CI@EXAMPLE.INVALID'")
+assert sql("SELECT count(*) FROM auth_external_identities e JOIN auth_users u ON u.id=e.user_id WHERE e.issuer='https://accounts.google.com' AND e.subject='fixture-subject' AND u.is_enabled AND u.role='Admin'")=="1"
+assert sql("SELECT count(*) FROM auth_external_identities WHERE issuer='https://untrusted.example.invalid' AND subject='fixture-subject'")=="0"
+print("PASS external identity schema isolation, uniqueness and local role linkage")
 PY
