@@ -169,8 +169,9 @@ app.MapPost("/api/auth/refresh", async (RefreshRequest input, RefreshStore refre
         refreshToken = grant.Token, tokenType = "Bearer"
     });
 }).RequireRateLimiting("credentials");
-app.MapGet("/api/auth/external/{provider}", (string provider) =>
+app.MapGet("/api/auth/external/{provider}", (string provider, HttpContext context) =>
 {
+    context.Response.Headers.CacheControl = "no-store";
     if (!enabledProviders.Contains(provider)) return Results.NotFound();
     return Results.Challenge(new AuthenticationProperties
     {
