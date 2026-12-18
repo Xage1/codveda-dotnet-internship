@@ -85,4 +85,16 @@ request("/api/admin",200,token=admin["accessToken"])
 request("/api/reports",200,token=admin["accessToken"])
 assert sql("SELECT count(*) FROM auth_users WHERE role='Admin'")=="1"
 print("PASS persisted administrator role and permission issuance")
+
+# External completion must reject requests without a validated temporary cookie.
+request("/api/auth/external/complete",401)
+# A disabled provider must not initiate a challenge.
+request("/api/auth/external/Google",404)
+request("/api/auth/external/Microsoft",404)
+request("/api/auth/external/Unknown",404)
+# Disabled local identities cannot log in or rotate an existing refresh grant.
+sql("UPDATE auth_users SET is_enabled=false WHERE normalized_email='CI@EXAMPLE.INVALID'")
+request("/api/auth/login",401,credentials)
+request("/api/auth/refresh",401,{"refreshToken":admin["refreshToken"]})
+print("PASS disabled identity and external endpoint rejection")
 PY
