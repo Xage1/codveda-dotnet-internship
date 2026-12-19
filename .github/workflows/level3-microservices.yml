@@ -1,0 +1,54 @@
+name: Level 3 microservices CI
+on:
+  push:
+    paths:
+      - 'Level-3/Task-1-Microservices/**'
+      - '.github/workflows/level3-microservices.yml'
+  pull_request:
+    paths:
+      - 'Level-3/Task-1-Microservices/**'
+      - '.github/workflows/level3-microservices.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: Level-3/Task-1-Microservices
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure disposable broker credential
+        run: |
+          password=$(openssl rand -hex 24)
+          echo "::add-mask::$password"
+          echo "BROKER_PASSWORD=$password" >> "$GITHUB_ENV"
+      - run: docker compose up --build -d
+      - name: Verify orders, messaging, routing and outages
+        run: bash verify-compose.sh
+      - if: always()
+        run: docker compose logs --no-color
+      - if: always()
+        run: docker compose down --volumes --remove-orphans
+  kubernetes:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: Level-3/Task-1-Microservices
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify ephemeral Kubernetes deployment and messaging
+        run: bash verify-kind.sh
+      - name: Collect cluster diagnostics
+        if: always()
+        run: |
+          kubectl --context kind-codveda-ci -n codveda-microservices get pods,services || true
+          kubectl --context kind-codveda-ci -n codveda-microservices logs -l app=orders --tail=100 || true
+          kubectl --context kind-codveda-ci -n codveda-microservices logs -l app=notifications --tail=100 || true
+          cat /tmp/codveda-kind-forward.log 2>/dev/null || true
+      - name: Remove disposable cluster
+        if: always()
+        run: kind delete cluster --name codveda-ci

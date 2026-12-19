@@ -1,0 +1,149 @@
+@using AssetManagement.Enums
+@model AssetManagement.Models.ViewModels.AllocationDetailsModel
+
+@{
+    Layout = "_EnterpriseLayout";
+    ViewData["Title"] = "Allocation details";
+
+    var allocation = Model.Allocation;
+
+    var overdue = allocation.IsActive &&
+        allocation.ExpectedReturnAt.HasValue &&
+        allocation.ExpectedReturnAt.Value < Model.GeneratedAt;
+
+    var status = !allocation.IsActive
+        ? "Returned"
+        : overdue ? "Overdue" : "Active";
+}
+
+<section class="page-heading">
+    <div>
+        <span class="eyebrow">Allocation details</span>
+        <h1>@Model.Asset.Name</h1>
+        <span class="status-tag @(overdue ? "status-lost" : allocation.IsActive ? "status-allocated" : "status-available")">
+            @status
+        </span>
+    </div>
+
+    <a class="button secondary" asp-action="Index">Allocation register</a>
+</section>
+
+<partial name="~/Views/Organization/_Notifications.cshtml" />
+
+<section class="panel">
+    <div class="panel-heading">
+        <h2>Assignment information</h2>
+    </div>
+
+    <dl class="detail-grid">
+        <div>
+            <dt>Asset tag</dt>
+            <dd>
+                <a class="text-link"
+                   asp-controller="Assets"
+                   asp-action="Details"
+                   asp-route-id="@Model.Asset.Id">@Model.Asset.AssetTag</a>
+            </dd>
+        </div>
+
+        <div>
+            <dt>Assigned employee</dt>
+            <dd>
+                <a class="text-link"
+                   asp-controller="Employees"
+                   asp-action="Details"
+                   asp-route-id="@Model.Employee.Id">@Model.Employee.FullName</a>
+            </dd>
+        </div>
+
+        <div>
+            <dt>Employee number</dt>
+            <dd>@Model.Employee.EmployeeNumber</dd>
+        </div>
+
+        <div>
+            <dt>Allocated at (UTC)</dt>
+            <dd>@allocation.AllocatedAt.ToString("dd MMM yyyy HH:mm")</dd>
+        </div>
+
+        <div>
+            <dt>Expected return (UTC)</dt>
+            <dd>@(allocation.ExpectedReturnAt?.ToString("dd MMM yyyy HH:mm") ?? "-")</dd>
+        </div>
+
+        <div>
+            <dt>Condition at allocation</dt>
+            <dd>@allocation.ConditionAtAllocation</dd>
+        </div>
+
+        <div>
+            <dt>Returned at (UTC)</dt>
+            <dd>@(allocation.ReturnedAt?.ToString("dd MMM yyyy HH:mm") ?? "-")</dd>
+        </div>
+
+        <div>
+            <dt>Condition at return</dt>
+            <dd>@(allocation.ConditionAtReturn?.ToString() ?? "-")</dd>
+        </div>
+
+        <div>
+            <dt>Allocation notes</dt>
+            <dd>@(allocation.AllocationNotes ?? "-")</dd>
+        </div>
+
+        <div>
+            <dt>Return notes</dt>
+            <dd>@(allocation.ReturnNotes ?? "-")</dd>
+        </div>
+    </dl>
+</section>
+
+@if (allocation.IsActive)
+{
+    <section class="panel">
+        <div class="panel-heading">
+            <h2>Process asset return</h2>
+            <p>Record the condition of the returned equipment.</p>
+        </div>
+
+        <form method="post"
+              asp-action="Return"
+              asp-route-id="@allocation.Id"
+              asp-antiforgery="true"
+              data-confirm="Confirm this asset return?">
+
+            <div class="form-grid">
+                <div class="field">
+                    <label for="condition">Condition at return</label>
+                    <select id="condition" name="Condition" required>
+                        <option value="">Select condition</option>
+
+                        @foreach (var condition in Enum.GetValues<AssetCondition>())
+                        {
+                            <option value="@((int)condition)">@condition</option>
+                        }
+                    </select>
+                </div>
+
+                <div class="field full-width">
+                    <label for="notes">Return notes</label>
+                    <textarea id="notes" name="Notes"
+                              rows="4" maxlength="2000"></textarea>
+                </div>
+            </div>
+
+            <div class="action-group">
+                <button class="button" type="submit">Confirm return</button>
+            </div>
+        </form>
+    </section>
+}
+else
+{
+    <section class="panel">
+        <div class="panel-heading">
+            <h2>Completed allocation</h2>
+            <p>This allocation has been closed and retained for historical reference.</p>
+        </div>
+    </section>
+}

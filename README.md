@@ -18,11 +18,11 @@ developed during my internship at Codveda Technologies.
 | Level | Task | Project | Status |
 |-------|------|---------|--------|
 | 1 | Task 2 | Equipment Inventory Manager | Development complete |
-| 1 | Task 3 | Exception Handling and Debugging | Pending |
-| 2 | Task 2 | ASP.NET Core Web Development | Pending |
-| 2 | Task 3 | Authentication and Authorization | Pending |
-| 3 | Task 1 | Microservices Architecture | Pending |
-| 3 | Task 2 | Async Programming and Multithreading | Pending |
+| 1 | Task 3 | Exception Handling and Debugging | Implemented; Release and Debug CI verified; manual debugger evidence outstanding |
+| 2 | Task 2 | ASP.NET Core Web Development | Accepted; local and consolidated CI passed |
+| 2 | Task 3 | Authentication and Authorization | Implemented; PR #5 merged; simulated OIDC CI passed; live-provider demo pending |
+| 3 | Task 1 | Microservices Architecture | Implemented; PR #7 merged; Compose and Kubernetes CI passed |
+| 3 | Task 2 | Async Programming and Multithreading | Implemented; PR #6 merged; repeated concurrency CI passed |
 
 ## Completed Development
 
@@ -58,3 +58,26 @@ Verification results:
 Kenneth Kiarie Muketha
 
 Backend Developer | Energy Engineering
+
+## EAMS Verification Milestone
+
+- 175/175 EAMS repository and business integration assertions passed.
+- PostgreSQL schema constraint verification passed.
+- MVC maintenance and financial reporting integration passed.
+- Local runtime acceptance complete.
+- Consolidated feature-branch CI passed (run 48952542386).
+
+## Requirements and handover (19 December 2026)
+
+The [original .NET Development Task List](https://drive.google.com/file/d/1H1lAEN-eTuyQe5P4rbzmJUhcVqNFkOvH/view) was recovered from Codveda's offer-email task-list link. It requires two selected tasks per level. This repository implements the six selections below; no Azure or desktop GUI task is needed for these selections.
+
+| Selected task | Implementation / evidence | Remaining external or verification step |
+|---|---|---|
+| L1 T2: C# / OOP | EquipmentInventory abstract base and derived models, private-set properties, access modifiers, constructors, interfaces, inventory service; 36 local checks reported in task README | Demo/submission |
+| L1 T3: Exception handling and debugging | Resilient TransactionProcessor, domain exceptions, try/catch/finally, Serilog, breakpoint/watch walkthrough; [Release and Debug CI passed](https://github.com/Xage1/codveda-dotnet-internship/actions/runs/50457661583) | Actual interactive IDE debugger demonstration; no fabricated screenshot |
+| L2 T2: ASP.NET Core | EAMS MVC controllers/models/Razor views, DI and middleware; [accepted checkpoint CI](https://github.com/Xage1/codveda-dotnet-internship/actions/runs/48952542386), 175 local repo/business assertions | Demo/submission |
+| L2 T3: Authentication & authorization | .NET 10 JWT, role and claim policies, OAuth/OIDC Google and tenant-specific Microsoft, PostgreSQL identities, refresh rotation; [PR #5](https://github.com/Xage1/codveda-dotnet-internship/pull/5) | [Simulated OIDC CI passed at dfd3856](https://github.com/Xage1/codveda-dotnet-internship/actions/runs/50458146151); live provider apps and credentials external |
+| L3 T1: Microservices | Catalog, Orders, Notifications, Gateway, Compose/Kubernetes DNS discovery, RabbitMQ, Docker, Kubernetes manifests; [Compose integration CI passed](https://github.com/Xage1/codveda-dotnet-internship/actions/runs/50457661659); [PR #7](https://github.com/Xage1/codveda-dotnet-internship/pull/7) | [Disposable kind cluster CI passed](https://github.com/Xage1/codveda-dotnet-internship/actions/runs/50457961737); demo/submission |
+| L3 T2: Asynchronous programming / multithreading | Task.WhenAll/async-await, TPL/Parallel.For, ThreadPool, BackgroundWorker, deterministic lost update, atomic increments and bounded deadlock detection/cancellation and ordered prevention; [40 assertion executions passed](https://github.com/Xage1/codveda-dotnet-internship/actions/runs/50423339448); [PR #6](https://github.com/Xage1/codveda-dotnet-internship/pull/6) | Demo/submission |
+
+On 19 December 2026, Kenneth authorized the final consolidation. PRs #5, #6 and #7 were merged in dependency order into the accepted EAMS branch. The final integration retains the exact application source and CI configuration verified at `498a6d043735fc81dc8ff029941b9b708c4e066c`; see [FINAL_HANDOVER.md](FINAL_HANDOVER.md) for results. The older exploratory EAMS reconstruction (PR #3) is superseded by the accepted EAMS implementation. Live OAuth registrations and sign-in, actual IDE debugging, the LinkedIn demonstration video and official Codveda submission remain separate activities. Do not characterize simulated OIDC as live sign-in or in-memory lab stores as durable production infrastructure.

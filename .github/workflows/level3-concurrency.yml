@@ -1,0 +1,35 @@
+name: Level 3 concurrency CI
+on:
+  push:
+    paths:
+      - 'Level-3/Task-2-Async-Multithreading/**'
+      - '.github/workflows/level3-concurrency.yml'
+  pull_request:
+    paths:
+      - 'Level-3/Task-2-Async-Multithreading/**'
+      - '.github/workflows/level3-concurrency.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: Level-3/Task-2-Async-Multithreading
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - run: dotnet restore ConcurrencyLab.csproj
+      - run: dotnet build ConcurrencyLab.csproj -c Release --no-restore -warnaserror
+      - name: Repeat all eight assertions
+        shell: bash
+        run: |
+          set -euo pipefail
+          for attempt in 1 2 3 4 5; do
+            dotnet run --project ConcurrencyLab.csproj -c Release --no-build | tee regression.log
+            test "$(grep -c '^PASS:' regression.log)" -eq 8
+          done

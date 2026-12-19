@@ -1,0 +1,124 @@
+@model AssetManagement.Models.ViewModels.OrganizationFormModel
+
+@{
+    Layout = "_EnterpriseLayout";
+
+    var module = ViewData["Module"]?.ToString() ?? "";
+    var singular = ViewData["Singular"]?.ToString() ?? "Record";
+    var editing = Model.Id.HasValue;
+
+    ViewData["Title"] = (editing ? "Edit " : "Register ") +
+        singular.ToLowerInvariant();
+}
+
+<section class="page-heading">
+    <div>
+        <span class="eyebrow">Organizational management</span>
+        <h1>@ViewData["Title"]</h1>
+        <p>Maintain accurate enterprise records.</p>
+    </div>
+    <a class="button secondary" asp-action="Index">Back to directory</a>
+</section>
+
+<form method="post"
+      asp-action="@(editing ? "Edit" : "Create")"
+      asp-route-id="@Model.Id"
+      asp-antiforgery="true">
+
+    <div asp-validation-summary="All" class="validation-summary"></div>
+
+    <section class="panel">
+        <div class="panel-heading">
+            <h2>@singular information</h2>
+        </div>
+
+        <div class="form-grid">
+            @if (module == "Employees")
+            {
+                <div class="field">
+                    <label asp-for="EmployeeNumber"></label>
+                    <input asp-for="EmployeeNumber" required />
+                    <span asp-validation-for="EmployeeNumber"></span>
+                </div>
+
+                <div class="field">
+                    <label asp-for="FirstName"></label>
+                    <input asp-for="FirstName" required />
+                    <span asp-validation-for="FirstName"></span>
+                </div>
+
+                <div class="field">
+                    <label asp-for="LastName"></label>
+                    <input asp-for="LastName" required />
+                    <span asp-validation-for="LastName"></span>
+                </div>
+
+                <div class="field">
+                    <label asp-for="Email"></label>
+                    <input asp-for="Email" type="email" required />
+                    <span asp-validation-for="Email"></span>
+                </div>
+
+                <div class="field">
+                    <label asp-for="PhoneNumber"></label>
+                    <input asp-for="PhoneNumber" type="tel" />
+                    <span asp-validation-for="PhoneNumber"></span>
+                </div>
+
+                <div class="field">
+                    <label asp-for="JobTitle"></label>
+                    <input asp-for="JobTitle" />
+                    <span asp-validation-for="JobTitle"></span>
+                </div>
+
+                <div class="field">
+                    <label asp-for="DepartmentId"></label>
+                    <select asp-for="DepartmentId"
+                            asp-items="ViewBag.DepartmentOptions" required>
+                        <option value="">Select department</option>
+                    </select>
+                    <span asp-validation-for="DepartmentId"></span>
+                </div>
+            }
+            else
+            {
+                <div class="field">
+                    <label asp-for="Name"></label>
+                    <input asp-for="Name"
+                           maxlength="@(module == "Categories" ? 100 : 150)"
+                           required />
+                    <span asp-validation-for="Name"></span>
+                </div>
+
+                @if (module == "Departments")
+                {
+                    <div class="field">
+                        <label asp-for="Code"></label>
+                        <input asp-for="Code" required />
+                        <span asp-validation-for="Code"></span>
+                    </div>
+
+                    <div class="field">
+                        <label asp-for="Location"></label>
+                        <input asp-for="Location" />
+                        <span asp-validation-for="Location"></span>
+                    </div>
+                }
+
+                <div class="field full-width">
+                    <label asp-for="Description"></label>
+                    <textarea asp-for="Description" rows="5"></textarea>
+                    <span asp-validation-for="Description"></span>
+                </div>
+            }
+        </div>
+    </section>
+
+    <div class="action-group">
+        <button class="button" type="submit">
+            @(editing ? "Save changes" : "Register " + singular.ToLowerInvariant())
+        </button>
+
+        <a class="button secondary" asp-action="Index">Cancel</a>
+    </div>
+</form>

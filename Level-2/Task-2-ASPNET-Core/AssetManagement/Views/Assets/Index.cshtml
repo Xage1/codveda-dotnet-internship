@@ -1,0 +1,180 @@
+@using AssetManagement.Enums
+@model AssetManagement.Models.ViewModels.AssetInventoryModel
+
+@{
+    Layout = "_EnterpriseLayout";
+    ViewData["Title"] = "Assets";
+
+    var categoryNames = Model.Categories
+        .ToDictionary(x => x.Id, x => x.Name);
+}
+
+<section class="page-heading">
+    <div>
+        <span class="eyebrow">Inventory management</span>
+        <h1>Asset inventory</h1>
+        <p>Search, register and manage enterprise equipment.</p>
+    </div>
+    <a class="button" asp-action="Create">+ Register asset</a>
+</section>
+
+<section class="panel">
+    <form method="get" asp-action="Index" class="filter-grid">
+        <div class="field">
+            <label for="search">Search</label>
+            <input id="search" name="search"
+                   value="@Model.Query.Search"
+                   placeholder="Asset tag, name or serial number" />
+        </div>
+
+        <div class="field">
+            <label for="categoryId">Category</label>
+            <select id="categoryId" name="categoryId">
+                <option value="">All categories</option>
+                @foreach (var category in Model.Categories)
+                {
+                    <option value="@category.Id"
+                            selected="@(Model.Query.CategoryId == category.Id)">
+                        @category.Name
+                    </option>
+                }
+            </select>
+        </div>
+
+        <div class="field">
+            <label for="status">Status</label>
+            <select id="status" name="status">
+                <option value="">All statuses</option>
+                @foreach (var status in Enum.GetValues<AssetStatus>())
+                {
+                    <option value="@status"
+                            selected="@(Model.Query.Status == status)">
+                        @status
+                    </option>
+                }
+            </select>
+        </div>
+
+        <div class="field">
+            <label for="condition">Condition</label>
+            <select id="condition" name="condition">
+                <option value="">All conditions</option>
+                @foreach (var condition in Enum.GetValues<AssetCondition>())
+                {
+                    <option value="@condition"
+                            selected="@(Model.Query.Condition == condition)">
+                        @condition
+                    </option>
+                }
+            </select>
+        </div>
+
+        <div class="field">
+            <label for="pageSize">Records per page</label>
+            <select id="pageSize" name="pageSize">
+                @foreach (var size in new[] { 10, 20, 50, 100 })
+                {
+                    <option value="@size"
+                            selected="@(Model.Query.PageSize == size)">
+                        @size
+                    </option>
+                }
+            </select>
+        </div>
+
+        <div class="filter-actions">
+            <button class="button" type="submit">Apply filters</button>
+            <a class="button secondary" asp-action="Index">Reset</a>
+        </div>
+    </form>
+</section>
+
+<section class="panel">
+    <div class="panel-heading">
+        <h2>Inventory records</h2>
+        <p>@Model.Results.TotalCount matching assets</p>
+    </div>
+
+    <div class="table-wrapper">
+        <table class="inventory-table">
+            <thead>
+                <tr>
+                    <th>Asset</th>
+                    <th>Category</th>
+                    <th>Condition</th>
+                    <th>Status</th>
+                    <th>Current value</th>
+                    <th>Location</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var asset in Model.Results.Items)
+                {
+                    <tr>
+                        <td>
+                            <strong>@asset.Name</strong>
+                            <small>@asset.AssetTag</small>
+                        </td>
+                        <td>
+                            @categoryNames.GetValueOrDefault(
+                                asset.CategoryId, "Inactive category")
+                        </td>
+                        <td>@asset.Condition</td>
+                        <td>
+                            <span class="status-tag status-@asset.Status.ToString().ToLowerInvariant()">
+                                @asset.Status
+                            </span>
+                        </td>
+                        <td>@asset.Currency @asset.CurrentValue.ToString("N2")</td>
+                        <td>@(asset.Location ?? "Unspecified")</td>
+                        <td>
+                            <a class="text-link" asp-action="Details"
+                               asp-route-id="@asset.Id">View details</a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+
+        @if (Model.Results.Items.Count == 0)
+        {
+            <p class="empty-state">No matching assets found.</p>
+        }
+    </div>
+
+    <div class="pagination">
+        <span>
+            Page @Model.Results.PageNumber of
+            @Math.Max(Model.Results.TotalPages, 1)
+        </span>
+
+        <div class="action-group">
+            @if (Model.Results.HasPreviousPage)
+            {
+                <a class="button secondary" asp-action="Index"
+                   asp-route-pageNumber="@(Model.Results.PageNumber - 1)"
+                   asp-route-pageSize="@Model.Query.PageSize"
+                   asp-route-search="@Model.Query.Search"
+                   asp-route-categoryId="@Model.Query.CategoryId"
+                   asp-route-status="@Model.Query.Status"
+                   asp-route-condition="@Model.Query.Condition">
+                    Previous
+                </a>
+            }
+
+            @if (Model.Results.HasNextPage)
+            {
+                <a class="button secondary" asp-action="Index"
+                   asp-route-pageNumber="@(Model.Results.PageNumber + 1)"
+                   asp-route-pageSize="@Model.Query.PageSize"
+                   asp-route-search="@Model.Query.Search"
+                   asp-route-categoryId="@Model.Query.CategoryId"
+                   asp-route-status="@Model.Query.Status"
+                   asp-route-condition="@Model.Query.Condition">
+                    Next
+                </a>
+            }
+        </div>
+    </div>
+</section>

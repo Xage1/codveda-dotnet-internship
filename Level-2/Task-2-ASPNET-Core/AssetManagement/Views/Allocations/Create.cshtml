@@ -1,0 +1,66 @@
+@model AssetManagement.Models.ViewModels.AllocationFormModel
+
+@{
+    Layout = "_EnterpriseLayout";
+    ViewData["Title"] = "Allocate asset";
+}
+
+<section class="page-heading">
+    <div>
+        <span class="eyebrow">Asset operations</span>
+        <h1>Allocate asset</h1>
+        <p>Assign an available asset to an active employee.</p>
+    </div>
+
+    <a class="button secondary" asp-action="Index">Allocation register</a>
+</section>
+
+<form method="post" asp-action="Create" asp-antiforgery="true">
+
+    <div asp-validation-summary="All"></div>
+
+    <section class="panel">
+        <div class="panel-heading">
+            <h2>Assignment information</h2>
+            <p>All assignments are validated against enterprise business rules.</p>
+        </div>
+
+        <div class="form-grid">
+            <div class="field">
+                <label asp-for="AssetId"></label>
+                <select asp-for="AssetId"
+                        asp-items="ViewBag.AssetOptions" required>
+                    <option value="">Select available asset</option>
+                </select>
+                <span asp-validation-for="AssetId"></span>
+            </div>
+
+            <div class="field">
+                <label asp-for="EmployeeId"></label>
+                <select asp-for="EmployeeId"
+                        asp-items="ViewBag.EmployeeOptions" required>
+                    <option value="">Select active employee</option>
+                </select>
+                <span asp-validation-for="EmployeeId"></span>
+            </div>
+
+            <div class="field">
+                <label asp-for="ExpectedReturnAt"></label>
+                <input asp-for="ExpectedReturnAt" type="datetime-local" />
+                <span asp-validation-for="ExpectedReturnAt"></span>
+                <small>Optional. Enter the expected return time in UTC.</small>
+            </div>
+
+            <div class="field full-width">
+                <label asp-for="Notes">Allocation notes</label>
+                <textarea asp-for="Notes" rows="5"></textarea>
+                <span asp-validation-for="Notes"></span>
+            </div>
+        </div>
+    </section>
+
+    <div class="action-group">
+        <button class="button" type="submit">Confirm allocation</button>
+        <a class="button secondary" asp-action="Index">Cancel</a>
+    </div>
+</form>

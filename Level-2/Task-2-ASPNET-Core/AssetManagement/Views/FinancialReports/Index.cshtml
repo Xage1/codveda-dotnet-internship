@@ -1,0 +1,27 @@
+@model IReadOnlyList<AssetManagement.Controllers.FinancialCurrencySummary>
+@{
+    ViewData["Title"] = "Financial reporting";
+    Layout = "_EnterpriseLayout";
+}
+<h1>Financial reporting</h1>
+<p>Asset acquisition cost, recorded current value and completed maintenance costs, grouped by currency.</p>
+<p>Value change is current value minus purchase cost, not accounting depreciation. Maintenance costs are assumed to use the associated asset currency; no currency conversion is performed.</p>
+@if (Model.Count == 0)
+{
+    <p>No assets available for reporting.</p>
+}
+else
+{
+    <div style="overflow-x:auto">
+        <table>
+            <caption>Financial summary by currency</caption>
+            <thead><tr><th scope="col">Currency</th><th scope="col">Assets</th><th scope="col">Purchase cost</th><th scope="col">Current value</th><th scope="col">Value change</th><th scope="col">Completed maintenance cost</th></tr></thead>
+            <tbody>
+            @foreach (var item in Model)
+            {
+                <tr><th scope="row">@item.Currency</th><td>@item.AssetCount</td><td>@item.PurchaseCost.ToString("N2")</td><td>@item.CurrentValue.ToString("N2")</td><td>@item.ValueChange.ToString("N2")</td><td>@item.CompletedMaintenanceCost.ToString("N2")</td></tr>
+            }
+            </tbody>
+        </table>
+    </div>
+}

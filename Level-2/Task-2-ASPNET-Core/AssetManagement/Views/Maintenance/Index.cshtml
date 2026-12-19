@@ -1,0 +1,213 @@
+@using AssetManagement.Enums
+@model AssetManagement.Models.ViewModels.MaintenanceDirectoryModel
+
+@{
+    Layout = "_EnterpriseLayout";
+    ViewData["Title"] = "Maintenance";
+}
+
+<section class="page-heading">
+    <div>
+        <span class="eyebrow">Asset operations</span>
+        <h1>Maintenance management</h1>
+        <p>Plan servicing, monitor maintenance operations and preserve asset service history.</p>
+    </div>
+
+    <a class="button" asp-action="Create">+ Schedule maintenance</a>
+</section>
+
+<partial name="~/Views/Organization/_Notifications.cshtml" />
+
+<section class="panel">
+    <div class="panel-heading">
+        <h2>Maintenance register</h2>
+        <p>@Model.TotalCount matching records</p>
+    </div>
+
+    <div class="action-group">
+        <a class="button @(!Model.Status.HasValue ? "" : "secondary")"
+           asp-action="Index"
+           asp-route-type="@Model.Type"
+           asp-route-assetId="@Model.AssetId"
+           asp-route-pageSize="@Model.PageSize">All records</a>
+
+        @foreach (var status in Enum.GetValues<MaintenanceStatus>())
+        {
+            <a class="button @(Model.Status == status ? "" : "secondary")"
+               asp-action="Index"
+               asp-route-status="@status"
+               asp-route-type="@Model.Type"
+               asp-route-assetId="@Model.AssetId"
+               asp-route-pageSize="@Model.PageSize">
+                @(status == MaintenanceStatus.InProgress ? "In progress" : status.ToString())
+            </a>
+        }
+    </div>
+
+    <form method="get" asp-action="Index">
+        <input type="hidden" name="status" value="@Model.Status" />
+        <input type="hidden" name="assetId" value="@Model.AssetId" />
+        <input type="hidden" name="pageSize" value="@Model.PageSize" />
+
+        <div class="form-grid">
+            <div class="field">
+                <label for="type">Maintenance type</label>
+
+                <select id="type" name="type">
+                    <option value="">All maintenance types</option>
+
+                    @foreach (var type in Enum.GetValues<MaintenanceType>())
+                    {
+                        <option value="@type"
+                                selected="@(Model.Type == type)">
+                            @type
+                        </option>
+                    }
+                </select>
+            </div>
+        </div>
+
+        <div class="action-group">
+            <button class="button secondary" type="submit">
+                Apply filters
+            </button>
+
+            <a class="button secondary" asp-action="Index">
+                Clear filters
+            </a>
+        </div>
+    </form>
+
+    @if (Model.AssetId.HasValue)
+    {
+        <div class="action-group">
+            <span>Showing maintenance history for a specific asset.</span>
+
+            <a class="text-link"
+               asp-controller="Assets"
+               asp-action="Details"
+               asp-route-id="@Model.AssetId">View asset</a>
+        </div>
+    }
+
+    <div class="table-wrapper organization-table">
+        <table class="inventory-table">
+            <thead>
+                <tr>
+                    <th>Maintenance</th>
+                    <th>Asset</th>
+                    <th>Type</th>
+                    <th>Scheduled (UTC)</th>
+                    <th>Provider</th>
+                    <th>Status</th>
+                    <th>Actual cost</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                @foreach (var item in Model.Items)
+                {
+                    var record = item.Record;
+
+                    var statusClass = record.Status switch
+                    {
+                        MaintenanceStatus.Scheduled => "status-maintenance",
+                        MaintenanceStatus.InProgress => "status-allocated",
+                        MaintenanceStatus.Completed => "status-available",
+                        MaintenanceStatus.Cancelled => "status-retired",
+                        _ => ""
+                    };
+
+                    var overdue = record.Status == MaintenanceStatus.Scheduled &&
+                        record.ScheduledAt < Model.GeneratedAt;
+
+                    <tr>
+                        <td><strong>@record.Title</strong></td>
+
+                        <td>
+                            <a class="text-link"
+                               asp-controller="Assets"
+                               asp-action="Details"
+                               asp-route-id="@record.AssetId">
+                                @item.AssetTag
+                            </a>
+
+                            <div>@item.AssetName</div>
+                        </td>
+
+                        <td>@record.Type</td>
+
+                        <td>
+                            @record.ScheduledAt.ToString("dd MMM yyyy HH:mm")
+
+                            @if (overdue)
+                            {
+                                <div>
+                                    <span class="status-tag status-lost">
+                                        Overdue
+                                    </span>
+                                </div>
+                            }
+                        </td>
+
+                        <td>@(record.ServiceProvider ?? "-")</td>
+
+                        <td>
+                            <span class="status-tag @statusClass">
+                                @(record.Status == MaintenanceStatus.InProgress
+                                    ? "In progress"
+                                    : record.Status.ToString())
+                            </span>
+                        </td>
+
+                        <td>
+                            @(record.Status == MaintenanceStatus.Completed
+                                ? record.Cost.ToString("N2")
+                                : "-")
+                        </td>
+
+                        <td>
+                            <a class="text-link"
+                               asp-action="Details"
+                               asp-route-id="@record.Id">View details</a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+
+        @if (Model.Items.Count == 0)
+        {
+            <p class="empty-state">No maintenance records found.</p>
+        }
+    </div>
+
+    <div class="pagination">
+        <span>Page @Model.PageNumber of @Math.Max(1, Model.TotalPages)</span>
+
+        <div class="action-group">
+            @if (Model.PageNumber > 1)
+            {
+                <a class="button secondary"
+                   asp-action="Index"
+                   asp-route-pageNumber="@(Model.PageNumber - 1)"
+                   asp-route-pageSize="@Model.PageSize"
+                   asp-route-status="@Model.Status"
+                   asp-route-type="@Model.Type"
+                   asp-route-assetId="@Model.AssetId">Previous</a>
+            }
+
+            @if (Model.PageNumber < Model.TotalPages)
+            {
+                <a class="button secondary"
+                   asp-action="Index"
+                   asp-route-pageNumber="@(Model.PageNumber + 1)"
+                   asp-route-pageSize="@Model.PageSize"
+                   asp-route-status="@Model.Status"
+                   asp-route-type="@Model.Type"
+                   asp-route-assetId="@Model.AssetId">Next</a>
+            }
+        </div>
+    </div>
+</section>

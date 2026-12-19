@@ -1,0 +1,120 @@
+@model AssetManagement.Models.ViewModels.OrganizationDirectoryModel
+
+@{
+    Layout = "_EnterpriseLayout";
+    ViewData["Title"] = Model.Module;
+
+    var referenceHeading = Model.Module == "Employees"
+        ? "Employee number"
+        : "Code";
+
+    var descriptionHeading = Model.Module switch
+    {
+        "Employees" => "Email",
+        "Departments" => "Location",
+        _ => "Description"
+    };
+}
+
+<section class="page-heading">
+    <div>
+        <span class="eyebrow">Organizational management</span>
+        <h1>@Model.Module directory</h1>
+        <p>Manage enterprise @Model.Module.ToLowerInvariant() and operational status.</p>
+    </div>
+
+    <a class="button" asp-action="Create">
+        + Register @Model.Singular.ToLowerInvariant()
+    </a>
+</section>
+
+<partial name="~/Views/Organization/_Notifications.cshtml" />
+
+<section class="panel">
+    <div class="panel-heading">
+        <h2>@Model.Module records</h2>
+        <p>@Model.TotalCount total records</p>
+    </div>
+
+    <form method="get" asp-action="Index" class="action-group">
+        <div class="field">
+            <label for="pageSize">Records per page</label>
+            <select id="pageSize" name="pageSize">
+                @foreach (var size in new[] { 10, 20, 50, 100 })
+                {
+                    <option value="@size" selected="@(Model.PageSize == size)">
+                        @size
+                    </option>
+                }
+            </select>
+        </div>
+
+        <button class="button secondary" type="submit">Apply</button>
+    </form>
+
+    <div class="table-wrapper organization-table">
+        <table>
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    @if (Model.Module != "Categories")
+                    {
+                        <th>@referenceHeading</th>
+                    }
+                    <th>@descriptionHeading</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Model.Items)
+                {
+                    <tr>
+                        <td><strong>@item.Name</strong></td>
+                        @if (Model.Module != "Categories")
+                        {
+                            <td>@item.Reference</td>
+                        }
+                        <td>@item.Description</td>
+                        <td>
+                            <span class="status-tag @(item.IsActive ? "status-available" : "status-inactive")">
+                                @(item.IsActive ? "Active" : "Inactive")
+                            </span>
+                        </td>
+                        <td>
+                            <a class="text-link" asp-action="Details"
+                               asp-route-id="@item.Id">View details</a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+
+        @if (Model.Items.Count == 0)
+        {
+            <p class="empty-state">No records found.</p>
+        }
+    </div>
+
+    <div class="pagination">
+        <span>
+            Page @Model.PageNumber of @Math.Max(Model.TotalPages, 1)
+        </span>
+
+        <div class="action-group">
+            @if (Model.HasPreviousPage)
+            {
+                <a class="button secondary" asp-action="Index"
+                   asp-route-pageNumber="@(Model.PageNumber - 1)"
+                   asp-route-pageSize="@Model.PageSize">Previous</a>
+            }
+
+            @if (Model.HasNextPage)
+            {
+                <a class="button secondary" asp-action="Index"
+                   asp-route-pageNumber="@(Model.PageNumber + 1)"
+                   asp-route-pageSize="@Model.PageSize">Next</a>
+            }
+        </div>
+    </div>
+</section>

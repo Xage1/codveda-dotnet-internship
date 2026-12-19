@@ -1,0 +1,123 @@
+@using AssetManagement.Enums
+@model AssetManagement.Models.ViewModels.AssetFormModel
+
+@{
+    Layout = "_EnterpriseLayout";
+
+    var editing = Model.Id.HasValue;
+    ViewData["Title"] = editing ? "Edit asset" : "Register asset";
+}
+
+<section class="page-heading">
+    <div>
+        <span class="eyebrow">Inventory management</span>
+        <h1>@ViewData["Title"]</h1>
+        <p>Maintain accurate equipment and financial information.</p>
+    </div>
+    <a class="button secondary" asp-action="Index">Back to inventory</a>
+</section>
+
+<form method="post"
+      asp-action="@(editing ? "Edit" : "Create")"
+      asp-route-id="@Model.Id"
+      asp-antiforgery="true">
+
+    <div asp-validation-summary="All" class="validation-summary"></div>
+
+    <section class="panel">
+        <div class="panel-heading">
+            <h2>Asset identification</h2>
+        </div>
+
+        <div class="form-grid">
+            <div class="field">
+                <label asp-for="AssetTag"></label>
+                <input asp-for="AssetTag" required />
+                <span asp-validation-for="AssetTag"></span>
+            </div>
+            <div class="field">
+                <label asp-for="Name"></label>
+                <input asp-for="Name" required />
+                <span asp-validation-for="Name"></span>
+            </div>
+            <div class="field">
+                <label asp-for="CategoryId"></label>
+                <select asp-for="CategoryId"
+                        asp-items="ViewBag.CategoryOptions" required>
+                    <option value="">Select category</option>
+                </select>
+                <span asp-validation-for="CategoryId"></span>
+            </div>
+            <div class="field">
+                <label asp-for="Condition"></label>
+                <select asp-for="Condition"
+                        asp-items="Html.GetEnumSelectList<AssetCondition>()">
+                </select>
+            </div>
+            <div class="field">
+                <label asp-for="SerialNumber"></label>
+                <input asp-for="SerialNumber" />
+            </div>
+            <div class="field">
+                <label asp-for="Manufacturer"></label>
+                <input asp-for="Manufacturer" />
+            </div>
+            <div class="field">
+                <label asp-for="ModelNumber"></label>
+                <input asp-for="ModelNumber" />
+            </div>
+            <div class="field">
+                <label asp-for="Location"></label>
+                <input asp-for="Location" />
+            </div>
+            <div class="field full-width">
+                <label asp-for="Description"></label>
+                <textarea asp-for="Description" rows="4"></textarea>
+            </div>
+        </div>
+    </section>
+
+    <section class="panel">
+        <div class="panel-heading">
+            <h2>Financial and procurement information</h2>
+        </div>
+
+        <div class="form-grid">
+            <div class="field">
+                <label asp-for="PurchaseCost"></label>
+                <input asp-for="PurchaseCost"
+                       type="number" min="0" step="0.01" required />
+                <span asp-validation-for="PurchaseCost"></span>
+            </div>
+            <div class="field">
+                <label asp-for="CurrentValue"></label>
+                <input asp-for="CurrentValue"
+                       type="number" min="0" step="0.01" required />
+                <span asp-validation-for="CurrentValue"></span>
+            </div>
+            <div class="field">
+                <label asp-for="Currency"></label>
+                <input asp-for="Currency" maxlength="3" required />
+            </div>
+            <div class="field">
+                <label asp-for="Supplier"></label>
+                <input asp-for="Supplier" />
+            </div>
+            <div class="field">
+                <label asp-for="PurchaseDate"></label>
+                <input asp-for="PurchaseDate" type="date" />
+            </div>
+            <div class="field">
+                <label asp-for="WarrantyExpiryDate"></label>
+                <input asp-for="WarrantyExpiryDate" type="date" />
+            </div>
+        </div>
+    </section>
+
+    <div class="action-group">
+        <button class="button" type="submit">
+            @(editing ? "Save changes" : "Register asset")
+        </button>
+        <a class="button secondary" asp-action="Index">Cancel</a>
+    </div>
+</form>
