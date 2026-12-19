@@ -34,7 +34,7 @@ kubectl --context kind-codveda-lab apply -f k8s/lab.yaml
 kubectl --context kind-codveda-lab -n codveda-microservices wait --for=condition=Available deployment --all --timeout=180s
 kubectl --context kind-codveda-lab -n codveda-microservices port-forward svc/gateway 5088:8080
 ```
-Use the same API paths, including order creation and notification lookup. Clean up with `kind delete cluster --name codveda-lab`. Kubernetes manifests are lab configuration; live deployment must be tested before claiming cluster verification.
+Use the same API paths, including order creation and notification lookup. Clean up with `kind delete cluster --name codveda-lab`. The dedicated CI job runs `bash verify-kind.sh` in a disposable kind cluster and verifies Kubernetes service discovery, order creation and delivery of a queued notification after restarting the consumer. Do not run this script in an existing production cluster. A passing job is required before declaring the cluster deployment verified.
 
 ## Deliberate limits
 Orders and notification receipts are in-memory and single-replica. Acknowledgements and publisher confirms do not supply end-to-end exactly-once or atomic database/broker transactions. A lost HTTP response or interrupted publish can leave ambiguous results; production requires durable stores, transactional outbox, persistent idempotency keys, retry and dead-letter strategy, TLS and access controls. Broker data uses a Compose volume but Kubernetes uses temporary storage. No production infrastructure is required. Exact original assignment wording remains unverified.
