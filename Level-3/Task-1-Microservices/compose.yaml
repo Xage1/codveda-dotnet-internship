@@ -1,0 +1,17 @@
+services:
+  catalog:
+    build:
+      context: .
+      args:
+        SERVICE: Catalog
+  gateway:
+    build:
+      context: .
+      args:
+        SERVICE: Gateway
+    environment:
+      Services__Catalog: http://catalog:8080
+    ports:
+      - "127.0.0.1:5088:8080"
+    depends_on:
+      - catalog
