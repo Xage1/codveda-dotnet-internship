@@ -20,9 +20,9 @@ developed during my internship at Codveda Technologies.
 | 1 | Task 2 | Equipment Inventory Manager | Development complete |
 | 1 | Task 3 | Exception Handling and Debugging | Implemented; Release and Debug CI verified; manual debugger evidence outstanding |
 | 2 | Task 2 | ASP.NET Core Web Development | Accepted; local and consolidated CI passed |
-| 2 | Task 3 | Authentication and Authorization | Implemented on PR #5; simulated OIDC CI passed; live-provider demo pending |
-| 3 | Task 1 | Microservices Architecture | Implemented on PR #7; Compose and Kubernetes CI passed |
-| 3 | Task 2 | Async Programming and Multithreading | Implemented on PR #6; repeated concurrency CI passed |
+| 2 | Task 3 | Authentication and Authorization | Implemented; PR #5 merged; simulated OIDC CI passed; live-provider demo pending |
+| 3 | Task 1 | Microservices Architecture | Implemented; PR #7 merged; Compose and Kubernetes CI passed |
+| 3 | Task 2 | Async Programming and Multithreading | Implemented; PR #6 merged; repeated concurrency CI passed |
 
 ## Completed Development
 
@@ -80,4 +80,4 @@ The [original .NET Development Task List](https://drive.google.com/file/d/1H1lAE
 | L3 T1: Microservices | Catalog, Orders, Notifications, Gateway, Compose/Kubernetes DNS discovery, RabbitMQ, Docker, Kubernetes manifests; [Compose integration CI passed](https://github.com/Xage1/codveda-dotnet-internship/actions/runs/50457661659); [PR #7](https://github.com/Xage1/codveda-dotnet-internship/pull/7) | [Disposable kind cluster CI passed](https://github.com/Xage1/codveda-dotnet-internship/actions/runs/50457961737); demo/submission |
 | L3 T2: Asynchronous programming / multithreading | Task.WhenAll/async-await, TPL/Parallel.For, ThreadPool, BackgroundWorker, deterministic lost update, atomic increments and bounded deadlock detection/cancellation and ordered prevention; [40 assertion executions passed](https://github.com/Xage1/codveda-dotnet-internship/actions/runs/50423339448); [PR #6](https://github.com/Xage1/codveda-dotnet-internship/pull/6) | Demo/submission |
 
-PRs are stacked on the accepted EAMS branch: #5 -> #6 -> #7. This final-verification branch combines the reviewed source from all three draft PRs without merging any PR or main branch. Consolidated CI is triggered on this branch. Review and merge the PRs only after approval, in dependency order. No main merge or submission is authorized yet. Live OAuth registrations, actual IDE debugging, LinkedIn demonstration video and Codveda submission form remain separate manual/external steps. Do not characterize simulated OIDC as live sign-in or in-memory lab stores as durable production infrastructure.
+On 19 December 2026, Kenneth authorized the final consolidation. PRs #5, #6 and #7 were merged in dependency order into the accepted EAMS branch. The final integration retains the exact application source and CI configuration verified at `498a6d043735fc81dc8ff029941b9b708c4e066c`; see [FINAL_HANDOVER.md](FINAL_HANDOVER.md) for results. The older exploratory EAMS reconstruction (PR #3) is superseded by the accepted EAMS implementation. Live OAuth registrations and sign-in, actual IDE debugging, the LinkedIn demonstration video and official Codveda submission remain separate activities. Do not characterize simulated OIDC as live sign-in or in-memory lab stores as durable production infrastructure.
