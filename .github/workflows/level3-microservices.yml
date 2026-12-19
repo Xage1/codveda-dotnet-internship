@@ -13,22 +13,20 @@ permissions:
 jobs:
   compose:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     defaults:
       run:
         working-directory: Level-3/Task-1-Microservices
     steps:
       - uses: actions/checkout@v4
-      - run: docker compose up --build -d
-      - name: Verify gateway and discovery
+      - name: Configure disposable broker credential
         run: |
-          set -euo pipefail
-          base=http://127.0.0.1:5088
-          curl --fail --retry 30 --retry-all-errors --retry-delay 2 --max-time 8 "$base/api/products/1" | jq -e '.id == 1 and .price == 1250'
-          test "$(curl -sS -o /dev/null -w '%{http_code}' "$base/health")" = 200
-          test "$(curl -sS -o /dev/null -w '%{http_code}' "$base/api/products/999")" = 404
-          docker compose stop catalog
-          test "$(curl -sS --max-time 10 -o /dev/null -w '%{http_code}' "$base/api/products/1")" = 503
+          password=$(openssl rand -hex 24)
+          echo "::add-mask::$password"
+          echo "BROKER_PASSWORD=$password" >> "$GITHUB_ENV"
+      - run: docker compose up --build -d
+      - name: Verify orders, messaging, routing and outages
+        run: bash verify-compose.sh
       - if: always()
         run: docker compose logs --no-color
       - if: always()
