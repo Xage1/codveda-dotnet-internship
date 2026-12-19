@@ -1,0 +1,62 @@
+services:
+  broker:
+    image: rabbitmq:4
+    environment:
+      RABBITMQ_DEFAULT_USER: internship
+      RABBITMQ_DEFAULT_PASS: ${BROKER_PASSWORD:?Set BROKER_PASSWORD}
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+    volumes:
+      - broker-data:/var/lib/rabbitmq
+  catalog:
+    build:
+      context: .
+      args:
+        SERVICE: Catalog
+  orders:
+    build:
+      context: .
+      args:
+        SERVICE: Orders
+    environment:
+      Services__Catalog: http://catalog:8080
+      Broker__Host: broker
+      Broker__User: internship
+      Broker__Password: ${BROKER_PASSWORD:?Set BROKER_PASSWORD}
+    depends_on:
+      catalog:
+        condition: service_started
+      broker:
+        condition: service_healthy
+  notifications:
+    build:
+      context: .
+      args:
+        SERVICE: Notifications
+    environment:
+      Broker__Host: broker
+      Broker__User: internship
+      Broker__Password: ${BROKER_PASSWORD:?Set BROKER_PASSWORD}
+    depends_on:
+      broker:
+        condition: service_healthy
+  gateway:
+    build:
+      context: .
+      args:
+        SERVICE: Gateway
+    environment:
+      Services__Catalog: http://catalog:8080
+      Services__Orders: http://orders:8080
+      Services__Notifications: http://notifications:8080
+    ports:
+      - "127.0.0.1:5088:8080"
+    depends_on:
+      - catalog
+      - orders
+      - notifications
+volumes:
+  broker-data:
