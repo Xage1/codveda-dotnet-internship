@@ -1,6 +1,6 @@
 # Level 2 Task 3 — Authentication and Authorization
 
-Isolated ASP.NET Core .NET 10 API with PostgreSQL 17. EAMS remains unchanged. Original assignment wording has not yet been independently recovered.
+Isolated ASP.NET Core .NET 10 API with PostgreSQL 17. EAMS remains unchanged. Original assignment requirements were confirmed against Codveda's official task list.
 
 ## Local setup
 
@@ -36,6 +36,8 @@ Bind a new UUID, the independently verified local account UUID, validated issuer
 
 ## Verification
 
-GitHub Actions builds Release and runs verify-auth.sh and verify-persistence.sh against an ephemeral PostgreSQL instance. Latest independently observed successful PR run: https://github.com/Xage1/codveda-dotnet-internship/actions/runs/50189922804 at commit 5307e86e7dcba2047d437d9d21c2be90ac1901af (2026-12-18). Includes disabled-account and disabled-provider rejection checks. Successful live Google/Microsoft sign-in and positive mocked OIDC flow are not yet verified. Real provider credentials and registration are external prerequisites. Do not interpret the passing CI as proof of live provider authentication.
+GitHub Actions builds Release and runs verify-auth.sh and verify-persistence.sh against an ephemeral PostgreSQL instance. Latest independently observed successful PR run: https://github.com/Xage1/codveda-dotnet-internship/actions/runs/50189922804 at commit 5307e86e7dcba2047d437d9d21c2be90ac1901af (2026-12-18). Includes disabled-account and disabled-provider rejection checks. Successful live Google/Microsoft sign-in is not yet verified; simulated OIDC callbacks passed CI at dfd3856. Real provider credentials and registration are external prerequisites. Do not interpret the passing CI as proof of live provider authentication.
 
 Base EAMS checkpoint: 490921ef788432fa191cca8329d8a0778e0741c2.
+
+The CI workflow now also builds and runs `OidcVerification`, a test-host-only harness with simulated Google and Microsoft metadata, RSA-signed ID tokens and PKCE token exchange. It checks successful callback, local token issuance, issuer-specific account linkage, local role/permission enforcement (not provider roles), and rejection of unprovisioned identities. It uses the existing disposable CI database after the persistence tests; it cannot prove live provider sign-in. The harness passed [CI run 50458146151](https://github.com/Xage1/codveda-dotnet-internship/actions/runs/50458146151) at dfd3856.

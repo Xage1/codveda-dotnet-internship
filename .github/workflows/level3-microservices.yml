@@ -8,6 +8,7 @@ on:
     paths:
       - 'Level-3/Task-1-Microservices/**'
       - '.github/workflows/level3-microservices.yml'
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:

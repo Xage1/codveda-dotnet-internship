@@ -8,6 +8,7 @@ on:
     paths:
       - 'Level-3/Task-2-Async-Multithreading/**'
       - '.github/workflows/level3-concurrency.yml'
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:

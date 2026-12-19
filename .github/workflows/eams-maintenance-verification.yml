@@ -5,7 +5,7 @@ on:
       - 'Level-2/Task-2-ASPNET-Core/AssetManagement/**'
       - '.github/workflows/eams-maintenance-verification.yml'
   push:
-    branches: [feature/level2-asset-management, automation/eams-maintenance-tests]
+    branches: [feature/level2-asset-management, automation/eams-maintenance-tests, automation/level3-final-verification]
   workflow_dispatch:
 permissions:
   contents: read

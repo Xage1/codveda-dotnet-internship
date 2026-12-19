@@ -47,3 +47,29 @@ jobs:
 
       - name: Debug console acceptance
         run: pwsh -NoProfile -File ./docs/console-acceptance-tests.ps1
+
+  equipment-inventory:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: Level-1/Task-2-CSharp-OOP
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '9.0.320'
+      - name: Release inventory service verification
+        run: |
+          dotnet build ./EquipmentInventory/EquipmentInventory.csproj -c Release
+          if ($LASTEXITCODE -ne 0) { throw 'Inventory release build failed' }
+          dotnet run --project ./EquipmentInventory/EquipmentInventory.csproj -c Release --no-build -- --verify
+          if ($LASTEXITCODE -ne 0) { throw 'Inventory service verification failed' }
+      - name: Debug console acceptance
+        run: |
+          dotnet build ./EquipmentInventory/EquipmentInventory.csproj -c Debug
+          if ($LASTEXITCODE -ne 0) { throw 'Inventory debug build failed' }
+          $results = (pwsh -NoProfile -File ./docs/console-acceptance-tests.ps1 2>&1 | Out-String)
+          Write-Host $results
+          if ($LASTEXITCODE -ne 0 -or $results -notmatch '(?m)^Passed: 18\s*$' -or $results -notmatch '(?m)^Failed: 0\s*$') { throw 'Inventory acceptance suite failed' }
