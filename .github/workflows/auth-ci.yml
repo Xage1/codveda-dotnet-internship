@@ -40,6 +40,14 @@ jobs:
           PGPASSWORD: disposable_ci_only
           PGDATABASE: auth_ci
         run: bash ../verify-persistence.sh
+      - name: Verify simulated Google and Microsoft OIDC
+        env:
+          PGHOST: 127.0.0.1
+          PGPORT: 55439
+          PGUSER: auth_ci
+          PGPASSWORD: disposable_ci_only
+          PGDATABASE: auth_ci
+        run: dotnet run --project ../OidcVerification/OidcVerification.csproj -c Release
       - name: Remove isolated PostgreSQL
         if: always()
         run: docker rm -f auth-ci-postgres || true
