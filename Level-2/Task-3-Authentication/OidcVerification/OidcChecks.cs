@@ -51,10 +51,15 @@ internal static class OidcChecks
         await Seed(dataSource, google.Issuer, "Admin");
         await Seed(dataSource, microsoft.Issuer, "User");
 
+        // CI invokes this harness from AuthApi; provide the test host content root explicitly.
+        var contentRoot = Directory.GetCurrentDirectory();
+        Check(File.Exists(Path.Combine(contentRoot, "AuthApi.csproj")), "run from AuthApi project directory");
+        Environment.SetEnvironmentVariable("ASPNETCORE_TEST_CONTENTROOT_AUTHAPI", contentRoot);
         using var factory = new WebApplicationFactory<global::Program>();
         using var host = factory.WithWebHostBuilder(builder =>
         {
             builder.UseEnvironment("Development");
+            builder.UseContentRoot(contentRoot);
             builder.ConfigureTestServices(services =>
             {
                 // Replace only the test host's provider backchannel and metadata.
