@@ -1,0 +1,3 @@
+# Level 3 Task 1 — Microservices
+Initial independently deployable ASP.NET Core catalog and gateway. Docker Compose DNS resolves catalog; only gateway is published, on loopback port 5088. Run docker compose up --build from this directory; GET /api/products/1 returns the catalog item and /api/products/999 returns 404. Stop catalog to exercise 503/504 handling. Run docker compose down to clean up.
+Pending: independent order service, asynchronous broker messaging, Kubernetes manifests, automated smoke tests and actual CI execution. Original assignment wording not independently located. No production infrastructure or database is used.
